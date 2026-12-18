@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>華語學習者偏誤診斷與具體教學解法生成器（離線精準版）</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body, p, div, span, h1, h2, h3, label, button, input, select, textarea, td, th {
+            word-break: break-word;
+            overflow-wrap: anywhere;
+        }
+        @media print {
+            body { background: #ffffff !important; color: #000000 !important; }
+            .no-print { display: none !important; }
+            .print-card {
+                box-shadow: none !important;
+                border: 1.5px solid #cbd5e1 !important;
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 12mm !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-[#FAF8F5] text-[#1E293B] antialiased min-h-screen">
+
+    <!-- 頂部導覽列 -->
+    <header class="no-print bg-[#1B6B63] text-white sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-[#D97706] text-white flex items-center justify-center font-black text-base shadow-sm shrink-0">
+                    診解
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-black tracking-tight">華語學習者偏誤診斷與具體教學解法生成器</h1>
+                        <span class="bg-white/15 text-amber-100 text-[11px] font-bold px-2.5 py-0.5 rounded-full">100% 離線精準版 ｜ 23 組完整教案 ＋ 🔊 語音朗讀</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="copyFullSolution()" class="bg-[#D97706] hover:bg-amber-700 text-white text-xs sm:text-sm font-black px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer flex items-center gap-1.5">
+                    <span>📋</span>
+                    <span>複製完整教學方法</span>
+                </button>
+                <button type="button" onclick="openPlainTextCopyModal()" class="bg-amber-500/20 hover:bg-amber-500/30 text-amber-100 border border-amber-300/40 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer flex items-center gap-1" title="開啟純文字視窗手動全選複製">
+                    <span>📝</span>
+                    <span>純文字視窗</span>
+                </button>
+                <button type="button" onclick="openExportModal()" class="bg-white hover:bg-teal-50 text-[#1B6B63] text-xs font-black px-3.5 py-2 rounded-xl shadow-sm transition cursor-pointer flex items-center gap-1.5">
+                    <span>⬇️</span>
+                    <span>下載解法卡 (.html)</span>
+                </button>
+                <button type="button" onclick="window.print()" class="bg-teal-800/80 hover:bg-teal-900 text-white border border-white/20 text-xs font-bold px-3 py-2 rounded-xl transition cursor-pointer">
+                    🖨️ 列印 / PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 內嵌提示通知條 -->
+    <div id="toastBanner" class="no-print hidden fixed bottom-5 right-5 z-50 max-w-md bg-slate-900 border-2 border-[#D97706] text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+        <span id="toastIcon" class="text-lg">💡</span>
+        <div class="text-xs sm:text-sm font-medium leading-snug" id="toastMessage"></div>
+        <button type="button" onclick="hideToast()" class="text-slate-400 hover:text-white text-xs font-bold ml-auto px-1.5 py-1 cursor-pointer">✕</button>
+    </div>
+
+    <!-- 完整教學方法純文字複製視窗（第三層無阻擋保底機制） -->
+    <div id="plainTextCopyModal" class="no-print hidden fixed inset-0 bg-slate-950/75 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 border border-stone-200 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">📋</span>
+                    <h3 class="text-base font-black text-[#1B6B63]">完整教學方法純文字複製視窗</h3>
+                </div>
+                <button type="button" onclick="closePlainTextCopyModal()" class="text-slate-400 hover:text-slate-800 text-sm font-black px-2 py-1 cursor-pointer">✕</button>
+            </div>
+            <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-bold flex items-center justify-between gap-2">
+                <span>💡 文字已自動全選！按 <kbd class="px-1.5 py-0.5 bg-white border border-amber-300 rounded font-mono">Ctrl+C</kbd>（Mac：<kbd class="px-1.5 py-0.5 bg-white border border-amber-300 rounded font-mono">Cmd+C</kbd>）即可立即複製。</span>
+                <button type="button" onclick="selectAndExecCopyModalText()" class="px-3 py-1 rounded-lg bg-[#D97706] hover:bg-amber-700 text-white text-xs font-black shrink-0 cursor-pointer">再次全選複製</button>
+            </div>
+            <textarea id="plainTextCopyTextarea" rows="13" onclick="this.select()" class="w-full p-3.5 rounded-2xl bg-[#FAF8F5] border-2 border-[#1B6B63] text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none"></textarea>
+            <div class="flex justify-end">
+                <button type="button" onclick="closePlainTextCopyModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">關閉視窗</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ➕ 新增自訂偏誤卡彈窗（LocalStorage 永久儲存） -->
+    <div id="customCardModal" class="no-print hidden fixed inset-0 bg-slate-950/75 z-50 flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 border border-stone-200 shadow-2xl space-y-4 my-6">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">➕</span>
+                    <h3 class="text-base font-black text-[#1B6B63]">新增自訂偏誤卡（永久存於本機瀏覽器）</h3>
+                </div>
+                <button type="button" onclick="closeCustomCardModal()" class="text-slate-400 hover:text-slate-800 text-sm font-black px-2 py-1 cursor-pointer">✕</button>
+            </div>
+
+            <form id="customCardForm" onsubmit="saveCustomCard(event)" class="space-y-3 text-xs sm:text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">偏誤分類 *</label>
+                        <select id="ccCategory" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-stone-300 font-bold text-slate-800 focus:border-[#1B6B63] focus:outline-none">
+                            <option value="語音發音">語音發音</option>
+                            <option value="聲調">聲調</option>
+                            <option value="詞彙與量詞">詞彙與量詞</option>
+                            <option value="語序與句型">語序與句型</option>
+                            <option value="離合詞與語法">離合詞與語法</option>
+                            <option value="漢字書寫">漢字書寫</option>
+                            <option value="自訂分類">自訂分類</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">頁籤簡稱（4–8 字）*</label>
+                        <input id="ccTabTitle" type="text" required placeholder="例如：把/被混淆" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-stone-300 focus:bg-white focus:border-[#1B6B63] focus:outline-none">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">偏誤完整標題 *</label>
+                    <input id="ccTitle" type="text" required placeholder="例如：「把」字句與「被」字句混淆" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-stone-300 focus:bg-white focus:border-[#1B6B63] focus:outline-none">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">偏誤本質與干擾原因 *</label>
+                    <textarea id="ccDiagnosis" rows="2" required placeholder="說明學生為什麼會犯這個錯、與母語的差異..." class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-stone-300 focus:bg-white focus:border-[#1B6B63] focus:outline-none"></textarea>
+                </div>
+
+                <div class="p-3 rounded-2xl bg-[#FAF8F5] border border-stone-200 space-y-2">
+                    <div class="text-xs font-black text-[#1B6B63]">課堂四步驟教學法</div>
+                    <input id="ccStep1" type="text" required placeholder="步驟 1 做法（例：先用圖片區分主動與被動）" class="w-full px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                    <input id="ccStep2" type="text" placeholder="步驟 2 做法（選填）" class="w-full px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                    <input id="ccStep3" type="text" placeholder="步驟 3 做法（選填）" class="w-full px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                    <input id="ccStep4" type="text" placeholder="步驟 4 做法（選填）" class="w-full px-3 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                </div>
+
+                <div class="p-3 rounded-2xl bg-[#FAF8F5] border border-stone-200 space-y-2">
+                    <div class="text-xs font-black text-[#1B6B63]">最小對立詞／正誤對比（至少 1 組）</div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input id="ccWrong1" type="text" required placeholder="錯誤詞（例：我把車撞了）" class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                        <input id="ccRight1" type="text" required placeholder="正確詞（例：我被車撞了）" class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                        <input id="ccNote1" type="text" placeholder="解析（選填）" class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <input id="ccWrong2" type="text" placeholder="第 2 組錯誤詞（選填）" class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                        <input id="ccRight2" type="text" placeholder="第 2 組正確詞（選填）" class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                        <input id="ccNote2" type="text" placeholder="解析（選填）" class="px-2.5 py-1.5 rounded-lg bg-white border border-stone-200 text-xs focus:outline-none focus:border-[#1B6B63]">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">教師課堂示範話術</label>
+                    <input id="ccScript" type="text" placeholder="例：「我們一起分辨誰是做動作的人、誰是受影響的人！」" class="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] border border-stone-300 text-xs focus:bg-white focus:border-[#1B6B63] focus:outline-none">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeCustomCardModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">取消</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-[#1B6B63] hover:bg-teal-800 text-white text-xs font-black shadow-sm cursor-pointer">💾 儲存至本機目錄</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 主雙欄工作台 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+        <div class="flex flex-col lg:flex-row gap-5 items-start">
+
+            <!-- 左側欄（40%）：母語與程度設定卡片 ＋ 即時搜尋與偏誤目錄 -->
+            <aside class="no-print w-full lg:w-[40%] shrink-0 space-y-4">
+
+                <!-- 卡片一：學生母語背景 & 華語學習程度（即時連動右側） -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/90 shadow-sm space-y-3.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h2 class="text-sm sm:text-base font-black text-[#1B6B63]">🎯 學習者背景設定（即時連動）</h2>
+                        <span class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">100% 離線</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="studentL1Select" class="block text-[11px] font-bold text-slate-600 mb-1">學生母語背景</label>
+                            <select id="studentL1Select" onchange="onL1OrLevelChange()" class="w-full px-2.5 py-2 rounded-xl bg-[#FAF8F5] border border-stone-200 text-xs font-bold text-slate-700 focus:border-[#1B6B63] focus:outline-none cursor-pointer">
+                                <option value="通用（不限母語）">通用（不限母語）</option>
+                                <option value="英語（無詞彙聲調）">英語（無詞彙聲調）</option>
+                                <option value="日語（音高重音系統）">日語（音高重音系統）</option>
+                                <option value="韓語（無華語式聲調）">韓語（無華語式聲調）</option>
+                                <option value="越南語（具詞彙聲調）">越南語（具詞彙聲調）</option>
+                                <option value="泰語（具詞彙聲調）">泰語（具詞彙聲調）</option>
+                                <option value="印尼語／馬來語">印尼語／馬來語</option>
+                                <option value="西語／法語／德語">西語／法語／德語</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="studentLevelSelect" class="block text-[11px] font-bold text-slate-600 mb-1">華語學習程度</label>
+                            <select id="studentLevelSelect" onchange="onL1OrLevelChange()" class="w-full px-2.5 py-2 rounded-xl bg-[#FAF8F5] border border-stone-200 text-xs font-bold text-slate-700 focus:border-[#1B6B63] focus:outline-none cursor-pointer">
+                                <option value="初級（基礎詞語與短句）" selected>初級（基礎詞語與短句）</option>
+                                <option value="零起點（剛接觸語音）">零起點（剛接觸語音）</option>
+                                <option value="中級（日常溝通與段落）">中級（日常溝通與段落）</option>
+                                <option value="高級（複雜表達與語體）">高級（複雜表達與語體）</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="button" onclick="openCustomCardModal()" class="w-full py-2.5 px-4 rounded-xl bg-[#FAF8F5] hover:bg-amber-50 text-[#D97706] border-2 border-dashed border-[#D97706]/60 font-black text-xs sm:text-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+                        <span>➕</span>
+                        <span>新增自訂偏誤卡（存於本機）</span>
+                    </button>
+                </div>
+
+                <!-- 卡片二：即時搜尋過濾框 ＋ 華語常見偏誤目錄點選 -->
+                <div class="bg-white rounded-2xl p-4 sm:p-5 border border-stone-200/90 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-sm sm:text-base font-black text-slate-800">📚 華語常見偏誤目錄點選</h3>
+                        <span id="dbCountBadge" class="text-[11px] font-bold text-[#1B6B63] bg-teal-50 px-2.5 py-0.5 rounded-full">共 23 組教案</span>
+                    </div>
+
+                    <div class="relative">
+                        <input id="taxonomySearchInput" type="text" oninput="renderTaxonomyDirectory()" placeholder="🔎 即時搜尋偏誤（例：一四聲、捲舌、撮口、二兩、比字句、變調...）" class="w-full pl-3.5 pr-9 py-2.5 rounded-xl bg-[#FAF8F5] border-2 border-stone-200 text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-[#1B6B63] focus:outline-none">
+                        <button type="button" onclick="document.getElementById('taxonomySearchInput').value=''; renderTaxonomyDirectory();" title="清空搜尋" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-rose-600 text-xs font-black cursor-pointer px-1">✕</button>
+                    </div>
+
+                    <div id="taxonomyDirectoryBox" class="space-y-2.5 max-h-[600px] overflow-y-auto pr-1"></div>
+                </div>
+
+            </aside>
+
+            <!-- 右側工作區（60%）：歷史診斷紀錄分頁 ＋ 完整具體教學解法處方卡 -->
+            <section class="flex-1 w-full min-w-0 space-y-4">
+
+                <!-- 歷史診斷頁籤列 -->
+                <div class="no-print bg-white rounded-2xl p-3 border border-stone-200/90 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5" id="solutionHistoryTabs"></div>
+                    <span class="text-[11px] text-slate-400">可同時保留多份解法卡對照備課</span>
+                </div>
+
+                <!-- 主解法處方卡 -->
+                <article id="solutionPrescriptionCard" class="print-card bg-white rounded-2xl p-5 sm:p-7 border border-stone-200/90 shadow-sm space-y-6"></article>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- 下載獨立教學解法卡彈窗 -->
+    <div id="exportModal" class="no-print hidden fixed inset-0 bg-slate-950/70 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xl w-full p-5 sm:p-6 border border-stone-200 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-stone-100">
+                <h3 class="text-base font-black text-[#1B6B63]">⬇️ 下載獨立教學解法卡（無沙盒阻擋）</h3>
+                <button type="button" onclick="closeExportModal()" class="text-slate-400 hover:text-slate-800 text-sm font-black px-2 py-1 cursor-pointer">✕</button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed">
+                可直接將此份教學解法存成獨立 <code>.html</code> 檔案（可放進您的 GitHub Pages 教學工具箱，或帶去教室離線開啟列印）。若預覽視窗阻擋左鍵自動下載，請在綠色按鈕上按<strong>「滑鼠右鍵 ➔ 另存連結為」</strong>。
+            </p>
+            <div class="flex flex-wrap items-center gap-2">
+                <a id="directDownloadHtmlLink" href="#" download="chinese_error_solution.html" onclick="showToast('若瀏覽器未自動儲存，請在綠色按鈕上按「滑鼠右鍵 ➔ 另存連結為」！', '⬇️')" class="px-4 py-2 rounded-xl bg-[#1B6B63] hover:bg-teal-800 text-white text-xs font-black shadow-sm">
+                    💾 下載獨立解法卡（.html）
+                </a>
+                <button type="button" onclick="copyRawHtmlSource()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer">
+                    📋 一鍵複製 HTML 原始碼
+                </button>
+            </div>
+            <textarea id="exportRawHtmlTextarea" readonly rows="5" onclick="this.select()" class="w-full p-2.5 rounded-xl bg-[#FAF8F5] border border-stone-300 text-[11px] font-mono text-slate-600"></textarea>
+        </div>
+    </div>
+
+<script>
+// =========================================================================
+// 1. 內建 23 組完整華語學習者偏誤教案資料庫（100% 離線精準對應）
+// =========================================================================
+const DEFAULT_ERROR_DATABASE = [
+    // 【語音發音】5 組
+    {
+        id: "init_retroflex",
+        category: "語音發音",
+        title: "捲舌音（zh/ch/sh）與平舌音（z/c/s）混淆",
+        tabTitle: "捲舌/平舌",
+        keywords: ["知道", "資道", "翹舌", "捲舌", "平舌", "zh", "ch", "sh", "z", "c", "s", "ㄓ", "ㄔ", "ㄕ", "ㄗ", "ㄘ", "ㄙ", "四", "十", "暫時", "戰士"],
+        diagnosis: "學生常將需要舌尖上翹的捲舌音（zh/ch/sh）讀成舌尖平放齒背的平舌音（z/c/s），例如把「知道 (zhīdào)」念成「資道 (zīdào)」。主因是多數學習者母語中沒有「捲舌 vs 平舌」的音位對立，且缺乏舌尖位置控制。",
+        steps: [
+            { title: "步驟 1：視覺化舌位示範", desc: "使用雙手比喻口腔（左手掌心朝下當上顎、右手四指微彎當舌尖），示範發 zh/sh 時舌尖往上翹靠近硬顎前部，但「不要咬到牙齒」。" },
+            { title: "步驟 2：先練「s ➔ sh」滑動法", desc: "讓學生先連續發出清晰的 ssss（舌尖靠近牙齒），保持氣流不停，慢慢把舌尖往後上方捲起，自然就會滑出 shhhh 的音。" },
+            { title: "步驟 3：聽辨小測驗（1 or 2）", desc: "老師在白板寫「1. 資 (z) / 2. 知 (zh)」，隨機唸出單字讓學生閉眼比手指 1 或 2，先確保耳朵能分辨差異。" },
+            { title: "步驟 4：套入生活短詞鞏固", desc: "從「知道、吃飯、老師」等高頻詞開始帶唸，並用誇張慢速 → 正常速度交替練習。" }
+        ],
+        contrasts: [
+            { wrong: "資道 (zīdào)", right: "知道 (zhīdào)", note: "舌尖往後上方微捲" },
+            { wrong: "四 (sì)", right: "十 (shí)", note: "氣流從舌尖上方擠出" },
+            { wrong: "暫時 (zànshí)", right: "戰士 (zhànshì)", note: "聲調與韻母一致，僅聲母平捲舌對立" }
+        ],
+        script: "「大家先跟我一起做 ssss… 氣不要停喔，把舌頭慢慢往後捲起來，變 shhhh！對，就是『老師』的『師』！」"
+    },
+    {
+        id: "init_aspiration",
+        category: "語音發音",
+        title: "送氣音（p/t/k/q/ch/c）與不送氣音混淆",
+        tabTitle: "送氣/不送氣",
+        keywords: ["送氣", "不送氣", "b", "p", "d", "t", "g", "k", "j", "q", "ㄅ", "ㄆ", "ㄉ", "ㄊ", "ㄍ", "ㄎ", "爸", "怕", "肚子", "兔子"],
+        diagnosis: "英語等母語者常把清濁對立（voiced/voiceless）套用到華語的「送氣/不送氣」對立，導致 b/p、d/t、g/k 發音不分或送氣過弱。",
+        steps: [
+            { title: "步驟 1：衛生紙吹氣測試", desc: "請學生拿一張小衛生紙（或手掌）放在嘴巴前 5 公分處，發 p/t/k 時紙張要明顯飄動；發 b/d/g 時紙張幾乎不動。" },
+            { title: "步驟 2：放大氣流對比", desc: "先讓學生用誇張的爆破感念「pà / tà / kà」，再對比輕柔收斂的「bà / dà / gà」。" },
+            { title: "步驟 3：聽力抓錯遊戲", desc: "老師說「我要吃（tāng / dāng）」，讓學生判斷老師說的是「湯」還是「當」。" },
+            { title: "步驟 4：最小對立詞連唸", desc: "搭配「爸爸/怕怕、肚子/兔子、哥哥/科科」等雙音節詞快速交替朗讀。" }
+        ],
+        contrasts: [
+            { wrong: "爸爸 (bàba)", right: "怕怕 (pàpà)", note: "p 必須有明顯送氣氣流" },
+            { wrong: "肚子 (dùzi)", right: "兔子 (tùzi)", note: "t 爆破氣流吹動紙張" },
+            { wrong: "當 (dāng)", right: "湯 (tāng)", note: "d 不送氣，t 強送氣" }
+        ],
+        script: "「把一張衛生紙放在嘴巴前面，唸『怕 (pà)』！紙有沒有飛起來？有就對了！再唸『爸 (bà)』，紙不要動喔。」"
+    },
+    {
+        id: "vowel_yu",
+        category: "語音發音",
+        title: "撮口呼 ü（yu）發音混淆",
+        tabTitle: "撮口呼 ü",
+        keywords: ["撮口呼", "ü", "yu", "u", "i", "魚", "姨", "去", "氣", "女", "努", "ㄩ", "圓唇"],
+        diagnosis: "多數學習者母語中沒有圓唇前高元音 ü（/y/），容易將 ü 拆開唸成「u」或展唇唸成「i」，導致「魚 (yú)」聽起來像「姨 (yí)」，或「去 (qù)」聽起來像「氣 (qì)」。",
+        steps: [
+            { title: "步驟 1：先發「i」再圓唇法", desc: "請學生先拉長發出標準的「iii…」（嘴角往兩邊拉開），舌頭位置完全不動，接著把嘴唇慢慢往前嘟圓（像吹口哨），自然就發出「üüü…」！" },
+            { title: "步驟 2：鏡子視覺確認", desc: "發「ü」時，嘴巴形狀必須是一個小小的圓圈，雙頰不能放鬆。" },
+            { title: "步驟 3：區分 j/q/x 後的省略規則", desc: "提醒學生拼音寫成 ju / qu / xu / yu 時，雖然省略上面兩點，但發音依然是「ü」，不是「u」。" },
+            { title: "步驟 4：最小對立詞交替練習", desc: "快速輪流唸「姨—魚、氣—去、努—女」，讓學生專注控制嘴唇開合。" }
+        ],
+        contrasts: [
+            { wrong: "姨 (yí)", right: "魚 (yú)", note: "舌位相同，關鍵是嘴唇要圓" },
+            { wrong: "氣 (qì)", right: "去 (qù)", note: "qu 仍發 ü 音，嘴唇往前嘟" },
+            { wrong: "努 (nǔ)", right: "女 (nǚ)", note: "n 后保留兩點寫法，舌位靠前" }
+        ],
+        script: "「大家先發微笑的 iii… 舌頭不要動喔！現在把嘴唇慢慢嘟起來像親親一樣，iii ➔ üüü！恭喜，這就是『魚』！」"
+    },
+    {
+        id: "final_n_ng",
+        category: "語音發音",
+        title: "前後鼻音韻尾 -n 與 -ng 混淆",
+        tabTitle: "前後鼻音",
+        keywords: ["前鼻音", "後鼻音", "n", "ng", "真", "蒸", "分", "風", "心", "星", "ㄢ", "ㄤ", "ㄣ", "ㄥ"],
+        diagnosis: "學生常分不清前鼻音（-n，舌尖抵上齒齦）與後鼻音（-ng，舌根後縮抵軟顎），導致「真 zhēn / 蒸 zhēng」、「心 xīn / 星 xīng」混淆。",
+        steps: [
+            { title: "步驟 1：手勢示範閉口與張口", desc: "發前鼻音 -n 時舌尖往前向上頂住牙齒後面，收音時嘴巴較扁；發後鼻音 -ng 時舌根往喉嚨方向縮，嘴巴微張、共鳴在頭腔後方。" },
+            { title: "步驟 2：用英文單字類比", desc: "告訴英語母語者：-n 像「sin / ten」，-ng 像「sing / song」（但不要把後面的 g 爆破唸出來）。" },
+            { title: "步驟 3：鼻翼震動觸覺測試", desc: "把手輕輕貼在鼻翼兩側與喉嚨處，拉長音比較「in—」與「ing—」的共鳴位置差異。" },
+            { title: "步驟 4：生活常用詞聽辨測驗", desc: "使用「開心/星星、一半/一磅、分開/風箏」做 1 or 2 聽辨。" }
+        ],
+        contrasts: [
+            { wrong: "真 (zhēn)", right: "蒸 (zhēng)", note: "-n 舌尖抵齒齦，-ng 舌根後縮" },
+            { wrong: "分 (fēn)", right: "風 (fēng)", note: "發 -ng 時嘴巴微張，共鳴靠後" },
+            { wrong: "心 (xīn)", right: "星 (xīng)", note: "in 音較短促扁平，ing 較圓潤" }
+        ],
+        script: "「唸『心 (xīn)』的時候舌尖頂住前面牙齒；唸『星 (xīng)』的時候把聲音往喉嚨後面放，像英文 sing 一樣！」"
+    },
+    {
+        id: "init_r_l_f_h",
+        category: "語音發音",
+        title: "r / l 與 f / h 聲母混淆",
+        tabTitle: "r/l 與 f/h",
+        keywords: ["r", "l", "f", "h", "肉", "漏", "熱", "樂", "飛機", "灰機", "ㄖ", "ㄌ", "ㄈ", "ㄏ"],
+        diagnosis: "日、韓等母語者常把華語捲舌濁擦音「r」發成邊音「l」（如「肉」變「漏」、「熱」變「樂」）；部分受方言影響者則會混淆唇齒音「f」與舌根音「h」（如「飛機」唸成「灰機」）。",
+        steps: [
+            { title: "步驟 1：區分「舌尖兩側」與「舌尖捲起」", desc: "發 l 時舌尖頂住上齒齦、氣從兩邊出來；發 r 時舌尖微捲懸空不碰上顎，聲帶震動。" },
+            { title: "步驟 2：先練「f」的咬唇視覺提示", desc: "發 f 時一定要讓上排牙齒輕輕碰觸下嘴唇（像咬下唇），發 h 時嘴巴放鬆張開不碰嘴唇。" },
+            { title: "步驟 3：誇張慢速連唸對比", desc: "對鏡練習「rè—lè、ròu—lòu、fēi—huī」，先確立嘴型再加速。" },
+            { title: "步驟 4：情境短句檢測", desc: "用「今天很熱，我很樂意」、「他搭飛機去灰機」等有趣短句強化區辨。" }
+        ],
+        contrasts: [
+            { wrong: "漏 (lòu)", right: "肉 (ròu)", note: "r 舌尖微捲不碰齒齦，l 頂住齒齦" },
+            { wrong: "樂 (lè)", right: "熱 (rè)", note: "r 帶輕微摩擦感，聲帶震動" },
+            { wrong: "灰機 (huījī)", right: "飛機 (fēijī)", note: "f 須上齒輕觸下唇送氣" }
+        ],
+        script: "「唸『飛 (fēi)』的時候，記得用上排牙齒輕輕親一下下嘴唇！唸『肉 (ròu)』時舌尖捲起來懸在空中喔！」"
+    },
+
+    // 【聲調】4 組
+    {
+        id: "tone_1_4",
+        category: "聲調",
+        title: "第一聲（55）與第四聲（51）聲調混淆（一四聲不分）",
+        tabTitle: "一四聲不分",
+        keywords: ["一聲", "四聲", "一四聲", "55", "51", "媽", "罵", "杯子", "被子", "買書", "賣書", "聲調", "高平", "全降"],
+        diagnosis: "第一聲（高平調 55）與第四聲（全降調 51）的起點都在最高音域（5），學生容易因為沒有維持住高平線，在發一聲時氣流鬆掉、音高自然滑落，結果聽起來像第四聲；反之也可能因為降得不夠乾脆而像一聲。",
+        steps: [
+            { title: "步驟 1：手勢劃線法（平切 vs 劈下）", desc: "唸一聲（55）時手掌在頭頂前方水平向右平穩畫出一條直線；唸四聲（51）時手從右上果斷斜劈向左下（像空手道切菜）。" },
+            { title: "步驟 2：先用哼唱維持高平音", desc: "讓學生先像唱歌一樣穩定發出高音「ā—」，要求持續 2 秒「不能掉下來」，感受聲帶穩定拉緊的感覺。" },
+            { title: "步驟 3：區分四聲的「短、快、重」", desc: "提醒學生第四聲不是慢慢滑下來，而是像「回答 Yes! / No!」一樣乾脆俐落地往下降到底。" },
+            { title: "步驟 4：最小對立詞聽辨測驗", desc: "老師點擊下方 🔊 播放「媽／罵、杯子／被子」，請學生閉眼比 1 或 4，確認耳朵能聽出高平與陡降的差異。" }
+        ],
+        contrasts: [
+            { wrong: "罵 (mà)", right: "媽 (mā)", note: "一聲 55 維持高平，四聲 51 快速下降" },
+            { wrong: "賣書 (màishū)", right: "買書 (mǎishū)", note: "特別加強四聲 51 陡降 vs 低聲區" },
+            { wrong: "被子 (bèizi)", right: "杯子 (bēizi)", note: "一聲平穩拉長，避免音尾下滑" }
+        ],
+        script: "「一聲就像高鐵在天花板上平平地開過去：mā——！四聲像瀑布直接衝下來：mà！大家跟我把手舉高：平—平—、劈下來！」"
+    },
+    {
+        id: "tone_2_3",
+        category: "聲調",
+        title: "二聲（35）與三聲（214）混淆",
+        tabTitle: "二聲/三聲",
+        keywords: ["二聲", "三聲", "聲調", "音調", "35", "214", "分不清楚", "調值", "半三聲", "買", "埋"],
+        diagnosis: "二聲（高升調 35）與三聲（低降升調 214）在視覺和聽覺上都帶有「上升」感，學生常把二聲唸太低、或把三聲刻意上揚變成二聲。",
+        steps: [
+            { title: "步驟 1：手勢與身體高低法", desc: "唸二聲時手從胸口快速往右上劃（像問句「啊？」）；唸三聲時強調「先壓到最低（喉嚨微震）」，在實際詞語中多半只唸「半三聲（21）」。" },
+            { title: "步驟 2：先教半三聲，不硬唸 214", desc: "告訴學生：三聲後面只要有別的字，就只要「低低地停住（21）」，根本不用上揚，立刻減少一半的混淆！" },
+            { title: "步驟 3：雙音節組合對比", desc: "使用「二＋一」vs「三＋一」或常見詞「買書 (3-1) vs 埋書 (2-1)」讓學生感受音高落差。" },
+            { title: "步驟 4：點頭與揚眉輔助", desc: "練三聲時輕輕低頭壓住聲音，練二聲時順勢揚眉抬頭把聲音帶上去。" }
+        ],
+        contrasts: [
+            { wrong: "埋 (mái)", right: "買 (mǎi)", note: "三聲重點是「低」，不是上揚" },
+            { wrong: "麻 (má)", right: "馬 (mǎ)", note: "二聲像英文 Huh? 往上問" },
+            { wrong: "nǐhǎo (兩字皆低上揚)", right: "你好 (ní hǎo)", note: "兩個三聲相連，前字變二聲" }
+        ],
+        script: "「大家記住一個祕密：三聲不是往上勾，三聲是『低低的』！先學把聲音壓到脖子下面，二聲才是像英文 Huh? 一樣往上問！」"
+    },
+    {
+        id: "tone_neutral",
+        category: "聲調",
+        title: "輕聲（Neutral Tone）唸得太重太長",
+        tabTitle: "輕聲錯誤",
+        keywords: ["輕聲", "的", "了", "嗎", "呢", "爸爸", "媽媽", "東西", "重音", "太重"],
+        diagnosis: "初級學習者常依賴逐字標調，把詞尾的輕聲字（如「媽媽、桌子、他的、吃了」）唸成原本的滿調，導致整句話聽起來像機器人一樣生硬。",
+        steps: [
+            { title: "步驟 1：拍手節奏法（強＋輕）", desc: "老師示範拍手「啪！（大聲）啪（小聲輕碰）」，讓學生感覺輕聲就是「短、輕、借用前字的尾音」。" },
+            { title: "步驟 2：用英文輕重音類比", desc: "提醒學生把輕聲想成英文單字的弱讀音節（如 TA-ble 的 ble），不要刻意給它一個獨立的聲調。" },
+            { title: "步驟 3：區分有輕聲與無輕聲", desc: "舉「東西 (dōngxī 東邊西邊) vs 東西 (dōngxi 物品)」讓學生聽出輕聲真的會改變意思。" },
+            { title: "步驟 4：自然連讀短句", desc: "搭配「這是我的爸爸、媽媽的桌子」練習句尾輕聲自然滑落。" }
+        ],
+        contrasts: [
+            { wrong: "媽嗎 (mā mā)", right: "媽媽 (māma)", note: "第二字輕、短、音高偏低" },
+            { wrong: "東希 (dōngxī)", right: "東西 (dōngxi)", note: "輕聲表示物品，滿調表方向" },
+            { wrong: "我的 (wǒ dé)", right: "我的 (wǒ de)", note: "助詞「的」自然滑過即可" }
+        ],
+        script: "「輕聲就像球掉在地上最後輕輕彈一下，不用用力！跟我拍手：媽—(大) ma(小)！」"
+    },
+    {
+        id: "tone_yi_bu",
+        category: "聲調",
+        title: "「一」和「不」的變調規則混淆",
+        tabTitle: "一/不變調",
+        keywords: ["一", "不", "變調", "一個", "不去", "一天", "yí", "yì", "bú", "bù", "聲調變化"],
+        diagnosis: "學生常照著字典本調，把所有的「一」都唸成一聲（yī）、所有的「不」都唸成四聲（bù），在課堂聽到老師唸「yígè（一個）」、「búqù（不去）」時反而聽不懂。",
+        steps: [
+            { title: "步驟 1：建立極簡口訣「四前變二」", desc: "只要記住一條黃金規則：「一」和「不」碰到【第四聲】，都要往上變成【第二聲】（bú qù、yí gè、bú shì）！" },
+            { title: "步驟 2：「一」碰到一二三聲變四聲", desc: "在非四聲（一、二、三聲）前面，「一」自動變成下降的四聲（yì tiān、yì nián、yì qǐ）。" },
+            { title: "步驟 3：區分獨立與數數維持本調", desc: "提醒學生：只有單獨唸、數數字（1、2、3）或順序（第一）時，「一」才唸原本的一聲。" },
+            { title: "步驟 4：高頻詞卡快閃練習", desc: "用「不去、不是、不要、一天、一個、一起」快速輪流唸，訓練口腔肌肉記憶。" }
+        ],
+        contrasts: [
+            { wrong: "一格 (yī gè)", right: "一個 (yígè)", note: "「一」在四聲前變二聲 yí" },
+            { wrong: "步去 (bù qù)", right: "不去 (búqù)", note: "「不」在四聲前變二聲 bú" },
+            { wrong: "伊天 (yī tiān)", right: "一天 (yìtiān)", note: "「一」在非四聲前變四聲 yì" }
+        ],
+        script: "「『一』跟『不』最討厭連續兩個四聲撞在一起！所以只要後面是四聲，它們就馬上跳起來變二聲：bú qù、bú shì、yí gè！」"
+    },
+
+    // 【詞彙與量詞】5 組
+    {
+        id: "word_classifier_ge",
+        category: "詞彙與量詞",
+        title: "量詞過度泛化：所有東西都用「個」",
+        tabTitle: "量詞只用「個」",
+        keywords: ["量詞", "個", "一本", "一杯", "一張", "一隻", "一件", "泛化"],
+        diagnosis: "由於「個」是華語最高頻的通用量詞，加上多數印歐語系沒有量詞系統，學生容易為了省力全部用「個」，產生「一個書、一個水、一個貓」的偏誤。",
+        steps: [
+            { title: "步驟 1：形狀與功能圖像化分類", desc: "不要死背清單！用身體動作教核心量詞：「張＝平平的（紙/桌子）」、「本＝可以翻頁的（書/護照）」、「杯＝裝在杯子裡的（咖啡/水）」。" },
+            { title: "步驟 2：一次只教 3 個高頻新量詞", desc: "避免一次塞太多，先把「杯、本、張」跟「個」分開對比，讓學生每次看到名詞先想形狀。" },
+            { title: "步驟 3：超市購物快問快答", desc: "老師指物品圖片（書、珍珠奶茶、貓），全班 2 秒內喊出「數量＋正確量詞」。" },
+            { title: "步驟 4：禁止用「個」挑戰賽", desc: "設定小遊戲：接下來 3 分鐘講到食物、書本或衣服時，用到「個」就算小犯規，強化提取速度。" }
+        ],
+        contrasts: [
+            { wrong: "一個書", right: "一本書", note: "裝訂成冊、可翻頁用「本」" },
+            { wrong: "一個咖啡", right: "一杯咖啡", note: "液體容器用「杯」" },
+            { wrong: "一個桌子", right: "一張桌子", note: "有平坦表面用「張」" }
+        ],
+        script: "「我們不背表，用雙手記！平平的東西用『張』，像一張紙、一張桌子；裝在杯子裡的用『杯』！所以珍珠奶茶是？對，一杯！」"
+    },
+    {
+        id: "word_er_liang",
+        category: "詞彙與量詞",
+        title: "「二」與「兩」混淆",
+        tabTitle: "二/兩混淆",
+        keywords: ["二", "兩", "二個人", "兩個人", "兩個月", "二樓", "數量", "數字"],
+        diagnosis: "華語中數字 2 有「二」與「兩」兩種說法，學生常直接說出「二個人、二本書、兩樓、兩月」，混淆了「序數/數數」與「數量」的分工。",
+        steps: [
+            { title: "步驟 1：二分法口訣「量詞前用兩」", desc: "告訴學生：只要後面跟著【量詞】（個、本、杯、天、年），代表在數數量，一律用「兩」（兩個人、兩本書）。" },
+            { title: "步驟 2：序數、編號、樓層用「二」", desc: "強調電話號碼、門牌、日期、樓層、排序（第一、第二）都用「二」（二樓、二月、第十二）。" },
+            { title: "步驟 3：特別提醒「兩點」", desc: "時間的 2:00 要說「兩點」，不能說「二點」，但 2:02 要說「兩點零二分」。" },
+            { title: "步驟 4：情境填空快問快答", desc: "老師說「＿＿樓」、「＿＿杯水」、「＿＿月」，請學生秒答二或兩。" }
+        ],
+        contrasts: [
+            { wrong: "二個人", right: "兩個人", note: "量詞「個」前表數量用「兩」" },
+            { wrong: "二個月", right: "兩個月", note: "表持續時間的數量用「兩」" },
+            { wrong: "兩樓", right: "二樓", note: "序數與樓層編號用「二」" }
+        ],
+        script: "「後面如果有量詞（個、本、杯），記得請『兩』出來幫忙！如果是順序、樓層或電話號碼，就用『二』喔！」"
+    },
+    {
+        id: "word_yidianr",
+        category: "詞彙與量詞",
+        title: "「一點兒」與「有一點兒」混淆",
+        tabTitle: "一點兒/有一點兒",
+        keywords: ["一點兒", "有一點兒", "一點", "有一點", "形容詞", "位置", "語氣", "抱怨"],
+        diagnosis: "學生常把「一點兒」和「有一點兒」當成同義詞互換，造出「今天一點兒冷」或「給我有一點兒水」等語序和語氣皆不自然的句子。",
+        steps: [
+            { title: "步驟 1：用「位置公式」切開兩者", desc: "在白板寫下：【有一點兒 ＋ 形容詞（負面感受）】，以及【形容詞／動詞 ＋ 一點兒（希望、比較）】。" },
+            { title: "步驟 2：綁定「語氣情緒」記憶", desc: "「有一點兒」通常帶有一點抱怨或不滿意（有點貴、有點累）；「一點兒」則是提出建議、比較或祈使（便宜一點兒、快一點兒）。" },
+            { title: "步驟 3：區分名詞前的「一點兒」", desc: "只有「一點兒」可以放在名詞前表示少量（一點兒水），不能說「有一點兒水」。" },
+            { title: "步驟 4：角色扮演造句", desc: "模擬買東西殺價：「這件衣服有一點兒貴，可以便宜一點兒嗎？」一句話同時掌握兩個用法！" }
+        ],
+        contrasts: [
+            { wrong: "這件衣服一點兒貴", right: "這件衣服有一點兒貴", note: "「有一點兒」放在形容詞前面" },
+            { wrong: "可以有一點兒便宜嗎？", right: "可以便宜一點兒嗎？", note: "祈使或比較時「一點兒」放後面" },
+            { wrong: "我要喝有一點兒水", right: "我要喝一點兒水", note: "名詞前表少量只用「一點兒」" }
+        ],
+        script: "「大家記住這句買東西神句：『這件衣服【有一點兒】貴，可以便宜【一點兒】嗎？』抱怨放前面，拜託放後面！」"
+    },
+    {
+        id: "word_buy_sell",
+        category: "詞彙與量詞",
+        title: "形近與反義詞混淆：「買」與「賣」",
+        tabTitle: "買/賣混淆",
+        keywords: ["買", "賣", "買賣", "mǎi", "mài", "形近字", "混淆"],
+        diagnosis: "「買 (mǎi)」與「賣 (mài)」不僅字形高度相似（只差上方一個「士」），語音也只差聲調（三聲 vs 四聲），是初級最常寫錯也唸錯的一組詞。",
+        steps: [
+            { title: "步驟 1：部件故事記憶法", desc: "「賣」上面多了一個「士（十）」代表有很多東西多出來了，所以要拿出去賣掉；「買」沒有多的東西，所以要用錢（貝）收進來。" },
+            { title: "步驟 2：聲調手勢綁定動作", desc: "三聲「買 (mǎi)」用手往下往內「拉進來」；四聲「賣 (mài)」用手往外向下「推出去」。" },
+            { title: "步驟 3：真實情境造句對比", desc: "固定用「老闆＿＿東西，我＿＿東西」練習角色互換，加深語意連結。" },
+            { title: "步驟 4：聽辨與書寫結合", desc: "老師說出詞彙，學生同時做拉/推手勢並寫出正確部件。" }
+        ],
+        contrasts: [
+            { wrong: "賣水果 (mài)", right: "買水果 (mǎi)", note: "買 mǎi：收進來（三聲低）" },
+            { wrong: "買東西給客人 (mǎi)", right: "賣東西給客人 (mài)", note: "賣 mài：推出去（四聲降）" },
+            { wrong: "少寫上面部件的字", right: "賣（士 + 買）", note: "多出東西才要賣掉" }
+        ],
+        script: "「手跟我做！mǎi（往內拉）是買進來，mài（往外推）是賣出去！而且『賣』上面多了一個『士』，東西多出來才要賣掉喔！」"
+    },
+    {
+        id: "word_hen_empty",
+        category: "詞彙與量詞",
+        title: "程度副詞與「很」的空心句習慣",
+        tabTitle: "她漂亮/很漂亮",
+        keywords: ["很", "是", "形容詞", "她很漂亮", "她是漂亮", "程度副詞", "空心句", "對比"],
+        diagnosis: "英語等母語形容詞前常需加 be 動詞（She is pretty），學生因此容易說出「她是漂亮」或「她漂亮」（缺乏程度副詞時在華語常帶有對比意味）。",
+        steps: [
+            { title: "步驟 1：破除「形容詞前加是」習慣", desc: "在白板用紅筆劃掉「是」，告訴學生：華語形容詞自己就能當謂語，不用 be 動詞！" },
+            { title: "步驟 2：介紹「很」的語法緩衝功能", desc: "說明「她很漂亮」中的「很」有時並不是真的『非常』，而是讓句子聽起來平衡自然的語法小幫手。" },
+            { title: "步驟 3：對比「無很」的隱藏語氣", desc: "讓學生聽出「她漂亮（但是她不聰明／只有她漂亮）」背後暗示的對比意思。" },
+            { title: "步驟 4：讚美朋友練習", desc: "請學生用「你今天＿＿、這個咖啡＿＿」造出自然的讚美短句。" }
+        ],
+        contrasts: [
+            { wrong: "她是漂亮", right: "她很漂亮", note: "形容詞前不加「是」，改補「很」" },
+            { wrong: "我是累", right: "我很累", note: "狀態形容詞由程度副詞連接" },
+            { wrong: "台灣水果甜（無對比）", right: "台灣水果很甜", note: "單純陳述客觀事實通常加「很」" }
+        ],
+        script: "「中文不用說『她是漂亮』，『很』就是中文的隱形小幫手！說『她很漂亮、我很累』，句子就變得好聽又自然！」"
+    },
+
+    // 【語序與句型】3 組
+    {
+        id: "syntax_time_place",
+        category: "語序與句型",
+        title: "時間與地點語序錯置（如：我看電影昨天）",
+        tabTitle: "我看電影昨天",
+        keywords: ["語序", "時間", "地點", "昨天", "在台北", "我看電影昨天", "動詞", "英文語序"],
+        diagnosis: "受到英語等母語「主語＋動詞＋賓語＋地點＋時間」的強勢負遷移影響，學生常把時間詞「昨天」和地點介詞「在台北」放在句尾。",
+        steps: [
+            { title: "步驟 1：導入「黃金語序公式」", desc: "在白板用顏色畫出固定公式：【人 (S)】＋【時間 (T)】＋【在哪裡 (P)】＋【做什麼 (V+O)】，讓學生先有「背景先交代、動作放最後」的空間概念。" },
+            { title: "步驟 2：色卡排序操作", desc: "把「我 / 昨天 / 在台北 / 看電影」做成 4 張詞卡，先打亂請學生依顏色順序貼上白板，視覺化重組。" },
+            { title: "步驟 3：逐層擴充練習", desc: "從短句開始疊加：我看電影 ➔ 我在台北看電影 ➔ 我昨天在台北看電影。" },
+            { title: "步驟 4：老師用手勢提醒位置", desc: "當學生說出「我看電影昨天…」時，老師不用直接打斷，只要把手指往「前面」比一下，引導學生自我修正。" }
+        ],
+        contrasts: [
+            { wrong: "我看電影昨天在台北", right: "我昨天在台北看電影", note: "中文：人 + 時間 + 地點 + 動作" },
+            { wrong: "我去台灣明年", right: "我明年去台灣", note: "時間詞要放在動詞前面" },
+            { wrong: "他吃飯在餐廳", right: "他在餐廳吃飯", note: "「在＋地點」要放在動作前面" }
+        ],
+        script: "「中文說話像拍電影！要先拍『誰』、再拍『什麼時候』、『在哪裡』，最後才拍『做什麼』！所以『昨天』和『在台北』要搬到『看電影』前面喔！」"
+    },
+    {
+        id: "syntax_bi_hen",
+        category: "語序與句型",
+        title: "「比」字句誤加「很」（如：他比我很高）",
+        tabTitle: "比字句誤加很",
+        keywords: ["比字句", "比", "很", "他比我很高", "比較", "高", "貴", "程度"],
+        diagnosis: "因為平常習慣說「她很高」，學生套入「比」字比較句時，常把「很」也一起帶進來，造出「他比我很高」、「這杯比那杯很貴」等重複程度的錯誤。",
+        steps: [
+            { title: "步驟 1：建立「比＝禁止加很」紅線", desc: "告訴學生：「比」字句本身已經在比較高低了，不需要再請「很」來幫忙！" },
+            { title: "步驟 2：如果要強調差距，改用「一點／得多／多了」", desc: "把「很」換成放在形容詞【後面】的「得多、多了、一點兒」（如：高得多、貴一點兒）。" },
+            { title: "步驟 3：白板劃叉互動", desc: "老師故意在白板寫「今天比昨天很熱」，請學生上台用紅筆把多餘的字劃掉並加上「得多」。" },
+            { title: "步驟 4：班級實物比大小", desc: "拿兩本書或兩個水壺，讓學生兩秒內造出「這本比那本貴一點兒」。" }
+        ],
+        contrasts: [
+            { wrong: "他比我很高", right: "他比我高", note: "「比」字句形容詞前不可加「很」" },
+            { wrong: "今天比昨天很冷", right: "今天比昨天冷得多", note: "強調差距放後面用「得多／多了」" },
+            { wrong: "這個比那個很貴", right: "這個比那個貴一點兒", note: "輕微差距放後面用「一點兒」" }
+        ],
+        script: "「看到『比』字，就要把『很』關在門外喔！不能說『他比我很高』，只能說『他比我高』或是『高得多』！」"
+    },
+    {
+        id: "syntax_ba_sentence",
+        category: "語序與句型",
+        title: "「把」字句誤用或缺少結果補語",
+        tabTitle: "把字句誤用",
+        keywords: ["把字句", "把", "結果補語", "光桿動詞", "處置", "放", "完"],
+        diagnosis: "學生常誤以為「把」只是英文的受詞標記，造出缺少後續處置結果的句子（如「我把書看」），或誤用於非處置性的動詞（如「我把你喜歡」）。",
+        steps: [
+            { title: "步驟 1：強調「把」＝移動、改變、結果", desc: "告訴學生：「把」字句後面「不能只有一個單純動作」，一定要交代東西最後「怎麼了／去哪裡了」。" },
+            { title: "步驟 2：實體道具動作演練", desc: "拿一支筆或書本，請學生說「我把書放在桌子上」、「我把咖啡喝完了」，邊做邊說。" },
+            { title: "步驟 3：對比檢查法", desc: "把動詞後面的結果遮起來問學生：「書看了，然後呢？看完？放好？還了？」引導他們自己補上補語。" },
+            { title: "步驟 4：排除心理狀態動詞", desc: "提醒「喜歡、知道、覺得」不會改變東西位置或狀態，不能用「把」。" }
+        ],
+        contrasts: [
+            { wrong: "我把書看", right: "我把書看完了", note: "後面需接「完/好/在…」等結果" },
+            { wrong: "我把這個電影喜歡", right: "我喜歡這個電影", note: "心理感受動詞不能用「把」" },
+            { wrong: "我把杯子放", right: "我把杯子放在桌上", note: "需交代物體最終的位置" }
+        ],
+        script: "「用『把』字句的時候，不能講一半就停喔！我把咖啡…然後呢？喝『完』了！後面一定要告訴大家結果！」"
+    },
+
+    // 【離合詞與語法】5 組
+    {
+        id: "grammar_separable",
+        category: "離合詞與語法",
+        title: "離合詞誤用（如：我昨天見面他）",
+        tabTitle: "離合詞/見面他",
+        keywords: ["離合詞", "見面", "幫忙", "結婚", "唱歌", "睡覺", "我見面他", "動賓"],
+        diagnosis: "學生將離合詞（如：見面、幫忙、結婚、說話）當成一般及物動詞，直接在後面加上受詞（如「見面他、幫忙我、結婚她」）。其實離合詞本身已經是一個「動詞＋名詞」的結構。",
+        steps: [
+            { title: "步驟 1：拆解結構給學生看", desc: "清楚告訴學生：「見（動詞）＋面（名詞）」＝見面，後面已經沒有位置再放「他」了！" },
+            { title: "步驟 2：給予「跟／給」安全公式", desc: "把受詞搬到前面用介詞保護：說「我【跟】他見面」、「他【跟】她結婚」、「請【給】我幫忙（或幫我的忙）」。" },
+            { title: "步驟 3：插入法展現彈性", desc: "用簡單例子示範「洗一個澡、唱一首歌、見了兩次面」，讓學生知道中間是可以拉開塞進數量或「了」的。" },
+            { title: "步驟 4：情境修正挑戰", desc: "老師說錯句「他昨天結婚她」，全班搶答改成「他昨天跟她結婚」。" }
+        ],
+        contrasts: [
+            { wrong: "我昨天見面他", right: "我昨天跟他見面", note: "受詞用「跟」拉到前面" },
+            { wrong: "他結婚她了", right: "他跟她結婚了", note: "結婚不能直接帶人名" },
+            { wrong: "我幫忙你", right: "我幫你的忙", note: "「幫忙」拆開放入「你的」" }
+        ],
+        script: "「『見面』裡面已經藏了一個名詞『面』囉，客滿了，後面不能再塞『他』！我們要把『他』用『跟』請到前面：我『跟』他見面！」"
+    },
+    {
+        id: "grammar_directional",
+        category: "離合詞與語法",
+        title: "趨向補語「來／去」混淆（立足點差異）",
+        tabTitle: "趨向補語 來/去",
+        keywords: ["趨向補語", "來", "去", "進來", "進去", "上來", "上去", "立足點", "方向"],
+        diagnosis: "「來」與「去」取決於【說話人此刻站的位置】，英語中的 come/go 有時會以聽話人為中心，導致學生常把「你進來（老師在教室裡）」錯說成「你進去」。",
+        steps: [
+            { title: "步驟 1：強調「我＝中心點」", desc: "用身體動作示範：只要動作方向是【靠近我】，一律用「來」（進來、上來、回來）；只要是【離開我】，一律用「去」（進去、上去、回去）。" },
+            { title: "步驟 2：教室門口實境走位", desc: "老師站在教室裡面招手說「請進來！」，接著走出門外指著裡面說「你進去！」，視覺化感受立場切換。" },
+            { title: "步驟 3：打電話情境判斷", desc: "問學生：「老師在 3 樓，你在 1 樓，老師會叫你『上來』還是『上去』？」強化空間推理。" },
+            { title: "步驟 4：結合「回」的高頻詞", desc: "對比「我明天回來台灣（說話人在台灣）」vs「我明天回去台灣（說話人在國外）」。" }
+        ],
+        contrasts: [
+            { wrong: "你在門口，快進去（人在屋內）", right: "你在門口，快進來", note: "朝說話者方向移動用「來」" },
+            { wrong: "我在樓下，你快下來（人在樓上）", right: "我在樓下，你快下來", note: "說話者在樓下，往下靠近用「來」" },
+            { wrong: "我等一下回去了（說話人在家）", right: "我等一下回來了", note: "回到說話者目前位置用「來」" }
+        ],
+        script: "「看我的手！靠近我這裡就是『來』，離開我那邊就是『去』！現在你在教室外面，我在裡面，所以我說：『快進來！』」"
+    },
+    {
+        id: "grammar_le",
+        category: "離合詞與語法",
+        title: "動態助詞「了」誤用為英文過去式",
+        tabTitle: "「了」誤用",
+        keywords: ["了", "過去式", "完成", "昨天", "動態助詞", "le"],
+        diagnosis: "學生常將「了」直接等同於英文的 -ed（過去式），導致在每個過去的句子都硬加「了」，例如「我昨天是學生了」、「我每天去跑步了」。",
+        steps: [
+            { title: "步驟 1：打破「了＝過去式」迷思", desc: "直接給學生一個未來句：「我明天吃了飯就去」，證明「了」表達的是『動作完成／狀態改變』，而不是過去時間。" },
+            { title: "步驟 2：強調習慣性過去不用「了」", desc: "說明「我去年常常去台北」表示過去的習慣，沒有強調某一次動作完成，所以不用加「了」。" },
+            { title: "步驟 3：對比否定句「沒（有）」", desc: "提醒學生「了」跟「沒」不能同時出現：肯定說「我吃了」，否定必須把「了」拿掉說「我沒吃」。" },
+            { title: "步驟 4：時態判斷搶答", desc: "給 3 個過去句，讓學生判斷哪些是真的「完成」需要加「了」，哪些只是習慣。" }
+        ],
+        contrasts: [
+            { wrong: "我昨天沒吃了", right: "我昨天沒吃", note: "否定句「沒」出現時拿掉「了」" },
+            { wrong: "我以前常常去台灣了", right: "我以前常常去台灣", note: "過去的習慣不加「了」" },
+            { wrong: "我昨天是學生了", right: "我昨天是學生", note: "單純狀態描述不加動態助詞「了」" }
+        ],
+        script: "「中文的『了』不是過去式喔！就算在未來，『明天吃了飯再走』也可以用『了』；如果說『沒吃』，就把『了』收起來！」"
+    },
+    {
+        id: "grammar_bu_mei",
+        category: "離合詞與語法",
+        title: "否定副詞「不」與「沒（有）」混淆",
+        tabTitle: "不/沒混淆",
+        keywords: ["不", "沒", "沒有", "否定", "不是", "不有"],
+        diagnosis: "英文等語言都只有一個主要否定詞（not/don't），學生因此常造出「我不去昨天」、「我不有錢」等錯誤句子。",
+        steps: [
+            { title: "步驟 1：用「意願／習慣」vs「客觀事實」二分", desc: "「不」＝現在、未來、習慣、不想（主觀意願）；「沒」＝過去沒發生、擁有的東西（客觀事實）。" },
+            { title: "步驟 2：建立「有」的唯一搭檔口訣", desc: "強調「有」永遠只跟「沒」做朋友，絕對不能說「不有」。" },
+            { title: "步驟 3：二選一快問快答", desc: "老師說「昨天＿＿吃飯」、「我明天＿＿喝咖啡」，全班 2 秒內喊出「沒」或「不」。" },
+            { title: "步驟 4：對話應用練習", desc: "練習「你昨天來了嗎？我沒來。你明天來嗎？我不來。」" }
+        ],
+        contrasts: [
+            { wrong: "我昨天不去上課", right: "我昨天沒去上課", note: "過去客觀沒發生用「沒」" },
+            { wrong: "我不有錢", right: "我沒（有）錢", note: "否定「有」只能用「沒」" },
+            { wrong: "我平常沒喝咖啡", right: "我平常不喝咖啡", note: "個人習慣與意願用「不」" }
+        ],
+        script: "「想說『我不想、我平常不』用『不』；想說『昨天沒發生、我身上沒有』用『沒』！而且記住：絕對不能說『不有』喔！」"
+    },
+    {
+        id: "grammar_ma_ne",
+        category: "離合詞與語法",
+        title: "疑問助詞「嗎」與「呢」混淆",
+        tabTitle: "嗎/呢混淆",
+        keywords: ["嗎", "呢", "疑問", "問句", "什麼嗎", "你呢"],
+        diagnosis: "學生容易在已經有疑問詞（什麼、哪裡、誰）的句子後面又多加一個「嗎」，例如「你叫什麼名字嗎？」。",
+        steps: [
+            { title: "步驟 1：劃掉多餘的「嗎」", desc: "在白板示範：「嗎」只能用在回答「是／不是」的是非問句；一旦句子裡已經有「什麼、誰、哪裡」，就不能再用「嗎」。" },
+            { title: "步驟 2：認識「呢」的回問功能", desc: "用簡單對話練習：「我很好，你呢？」「我想喝茶，你呢？」，把「呢」記成『換你呢 (And you?)』。" },
+            { title: "步驟 3：找找看疑問詞", desc: "給 4 句話，請學生圈出句子裡有沒有「誰、什麼、哪裡」，如果有就把後面的「嗎」刪掉。" },
+            { title: "步驟 4：兩兩接龍問答", desc: "學生 A：「我喜歡台灣，你呢？」學生 B 回答後再反問下一位同學。" }
+        ],
+        contrasts: [
+            { wrong: "你叫什麼名字嗎？", right: "你叫什麼名字？", note: "已有「什麼」就不加「嗎」" },
+            { wrong: "我喝咖啡，你嗎？", right: "我喝咖啡，你呢？", note: "反問對方用「呢」" },
+            { wrong: "他去哪裡嗎？", right: "他去哪裡？", note: "特指疑問句不可重複加「嗎」" }
+        ],
+        script: "「句子裡如果有『什麼、誰、哪裡』這些問問題的詞，它們已經很忙了，後面不需要再叫『嗎』來幫忙囉！」"
+    },
+
+    // 【漢字書寫】1 組
+    {
+        id: "hanzi_stroke_order",
+        category: "漢字書寫",
+        title: "漢字筆順錯誤（如：先封口、從下往上寫）",
+        tabTitle: "筆順錯誤",
+        keywords: ["筆順", "寫字", "封口", "漢字", "口", "國", "我", "書寫"],
+        diagnosis: "非漢字圈學生常把漢字當成「圖畫」來描，容易由下往上畫、或先把外框封死再塞裡面的筆畫（例如寫「國、回」）。",
+        steps: [
+            { title: "步驟 1：歸納 3 條極簡核心規則", desc: "不用教 10 條複雜規則，初級只要記：「先上後下、先左後右、先進去再關門（最後封口）」。" },
+            { title: "步驟 2：空中寫字（Air Writing）", desc: "老師背對學生用大手臂在空中示範筆畫，全班一起跟著數「1、2、3…」，強化肌肉記憶。" },
+            { title: "步驟 3：搭配動畫與顏色提示", desc: "利用筆順工具展示每一筆的起筆位置與方向，讓學生觀察「哪一筆在最後」。" },
+            { title: "步驟 4：部件拆解寫法", desc: "先練熟常用偏旁（口、木、水），再組合成完整漢字，減少畫圖感。" }
+        ],
+        contrasts: [
+            { wrong: "寫國先畫完大口再寫玉", right: "先寫玉再底橫關門", note: "先進去再關門（最後封口）" },
+            { wrong: "橫畫由右往左寫", right: "由左往右輕微上斜", note: "符合自然運筆習慣" },
+            { wrong: "豎畫由下往上畫", right: "由上往下拉直", note: "遵循先上後下原則" }
+        ],
+        script: "「寫『回』跟『國』的時候，記住這個規矩：人要先走進去，最後才能把門關起來（畫底橫）喔！」"
+    }
+];
+
+// =========================================================================
+// 2. 本機儲存（LocalStorage）與全域狀態管理
+// =========================================================================
+const CUSTOM_CARDS_STORAGE_KEY = "tcfl_custom_error_cards_v1";
+let customCards = [];
+let solutionTabs = [];
+let activeTabIdx = 0;
+
+function loadCustomCards() {
+    try {
+        const raw = localStorage.getItem(CUSTOM_CARDS_STORAGE_KEY);
+        customCards = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(customCards)) customCards = [];
+    } catch (e) {
+        customCards = [];
+    }
+}
+
+function saveCustomCardsToStorage() {
+    try {
+        localStorage.setItem(CUSTOM_CARDS_STORAGE_KEY, JSON.stringify(customCards));
+    } catch (e) {}
+}
+
+function getAllDatabaseItems() {
+    return [...DEFAULT_ERROR_DATABASE, ...customCards];
+}
+
+// -------------------------------------------------------------------------
+// Toast 通知
+// -------------------------------------------------------------------------
+function showToast(msg, icon = "💡") {
+    const banner = document.getElementById("toastBanner");
+    document.getElementById("toastIcon").textContent = icon;
+    document.getElementById("toastMessage").textContent = msg;
+    banner.classList.remove("hidden");
+    clearTimeout(window._toastTimer);
+    window._toastTimer = setTimeout(() => banner.classList.add("hidden"), 3800);
+}
+
+function hideToast() {
+    document.getElementById("toastBanner").classList.add("hidden");
+}
+
+// -------------------------------------------------------------------------
+// 免費台灣國語語音朗讀功能（Web Speech API - zh-TW）
+// -------------------------------------------------------------------------
+function cleanTextForSpeech(rawText) {
+    if (!rawText) return "";
+    let cleaned = String(rawText)
+        .replace(/[✕✓×➔→]/g, " ")
+        .replace(/（[^）]*）/g, " ")
+        .replace(/\([^)]*\)/g, " ");
+    if (cleaned.includes("/")) cleaned = cleaned.split("/")[0];
+    if (cleaned.includes(" vs ")) cleaned = cleaned.split(" vs ")[0];
+    return cleaned.replace(/\s+/g, " ").trim();
+}
+
+function speakZhTW(rawText) {
+    const textToSpeak = cleanTextForSpeech(rawText);
+    if (!textToSpeak) {
+        showToast("沒有可朗讀的目標華語詞彙。", "⚠️");
+        return;
+    }
+    if (!("speechSynthesis" in window)) {
+        showToast("您的瀏覽器目前不支援語音朗讀功能。", "⚠️");
+        return;
+    }
+    try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(textToSpeak);
+        utter.lang = "zh-TW";
+        utter.rate = 0.85;
+        window.speechSynthesis.speak(utter);
+        showToast(`正在朗讀：「${textToSpeak}」`, "🔊");
+    } catch (e) {
+        showToast("語音播放失敗，請確認瀏覽器音效設定。", "⚠️");
+    }
+}
+
+function escapeJsAttr(str) {
+    return String(str || "")
+        .replace(/\\/g, "\\\\")
+        .replace(/'/g, "\\'")
+        .replace(/"/g, "&quot;");
+}
+
+// -------------------------------------------------------------------------
+// 左側偏誤目錄渲染與即時搜尋
+// -------------------------------------------------------------------------
+function renderTaxonomyDirectory() {
+    const box = document.getElementById("taxonomyDirectoryBox");
+    const badge = document.getElementById("dbCountBadge");
+    const q = (document.getElementById("taxonomySearchInput").value || "").trim().toLowerCase();
+    const allItems = getAllDatabaseItems();
+    badge.textContent = `共 ${allItems.length} 組教案`;
+
+    const grouped = {};
+    allItems.forEach(item => {
+        const matchText = (
+            (item.category || "") + " " +
+            (item.title || "") + " " +
+            (item.tabTitle || "") + " " +
+            ((item.keywords || []).join(" "))
+        ).toLowerCase();
+        if (q && !matchText.includes(q)) return;
+        if (!grouped[item.category]) grouped[item.category] = [];
+        grouped[item.category].push(item);
+    });
+
+    const cats = Object.keys(grouped);
+    if (cats.length === 0) {
+        box.innerHTML = `<div class="p-5 text-center text-xs text-slate-400">找不到符合「${q}」的偏誤項目，試著換個關鍵字，或點上方「➕ 新增自訂偏誤卡」擴充筆記！</div>`;
+        return;
+    }
+
+    box.innerHTML = cats.map(cat => `
+        <div class="border border-stone-200 rounded-xl overflow-hidden">
+            <div class="bg-[#FAF8F5] px-3 py-1.5 text-[11px] font-black text-[#1B6B63] border-b border-stone-200 flex items-center justify-between">
+                <span>${cat}</span>
+                <span class="text-slate-400 font-bold">${grouped[cat].length} 項</span>
+            </div>
+            <div class="divide-y divide-stone-100">
+                ${grouped[cat].map(item => `
+                    <div class="flex items-center justify-between hover:bg-teal-50 transition">
+                        <button type="button" onclick="selectKnowledgeItem('${item.id}')" class="flex-1 text-left px-3 py-2 text-xs font-bold text-slate-700 hover:text-[#1B6B63] cursor-pointer flex items-center gap-1.5">
+                            ${item.isCustom ? `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-black shrink-0">自訂</span>` : ""}
+                            <span>${item.title}</span>
+                        </button>
+                        ${item.isCustom ? `<button type="button" onclick="deleteCustomCard('${item.id}')" title="刪除此自訂卡片" class="px-2.5 py-2 text-slate-300 hover:text-rose-600 text-xs font-black cursor-pointer shrink-0">🗑️</button>` : `<span class="pr-3 text-slate-300 shrink-0 text-xs">›</span>`}
+                    </div>
+                `).join("")}
+            </div>
+        </div>
+    `).join("");
+}
+
+// -------------------------------------------------------------------------
+// 新增／刪除自訂偏誤卡
+// -------------------------------------------------------------------------
+function openCustomCardModal() {
+    document.getElementById("customCardModal").classList.remove("hidden");
+}
+
+function closeCustomCardModal() {
+    document.getElementById("customCardModal").classList.add("hidden");
+}
+
+function saveCustomCard(e) {
+    e.preventDefault();
+    const category = document.getElementById("ccCategory").value;
+    const tabTitle = document.getElementById("ccTabTitle").value.trim();
+    const title = document.getElementById("ccTitle").value.trim();
+    const diagnosis = document.getElementById("ccDiagnosis").value.trim();
+    const script = document.getElementById("ccScript").value.trim() || "「我們一起把這個容易錯的地方再練習一次！」";
+
+    const stepsRaw = [
+        document.getElementById("ccStep1").value.trim(),
+        document.getElementById("ccStep2").value.trim(),
+        document.getElementById("ccStep3").value.trim(),
+        document.getElementById("ccStep4").value.trim()
+    ].filter(Boolean);
+
+    const steps = stepsRaw.map((desc, idx) => ({
+        title: `步驟 ${idx + 1}`,
+        desc
+    }));
+
+    const contrasts = [];
+    const w1 = document.getElementById("ccWrong1").value.trim();
+    const r1 = document.getElementById("ccRight1").value.trim();
+    if (w1 && r1) {
+        contrasts.push({ wrong: w1, right: r1, note: document.getElementById("ccNote1").value.trim() || "重點對比" });
+    }
+    const w2 = document.getElementById("ccWrong2").value.trim();
+    const r2 = document.getElementById("ccRight2").value.trim();
+    if (w2 && r2) {
+        contrasts.push({ wrong: w2, right: r2, note: document.getElementById("ccNote2").value.trim() || "重點對比" });
+    }
+
+    const newCard = {
+        id: "custom_" + Date.now(),
+        category,
+        tabTitle,
+        title,
+        keywords: [title, tabTitle, category],
+        diagnosis,
+        steps,
+        contrasts,
+        script,
+        isCustom: true
+    };
+
+    customCards.push(newCard);
+    saveCustomCardsToStorage();
+    document.getElementById("customCardForm").reset();
+    closeCustomCardModal();
+    renderTaxonomyDirectory();
+    selectKnowledgeItem(newCard.id);
+    showToast(`已將「${tabTitle}」儲存至本機目錄！`, "💾");
+}
+
+function deleteCustomCard(id) {
+    customCards = customCards.filter(c => c.id !== id);
+    saveCustomCardsToStorage();
+    solutionTabs = solutionTabs.filter(t => t.id !== id);
+    if (solutionTabs.length === 0) {
+        selectKnowledgeItem("tone_1_4");
+    } else if (activeTabIdx >= solutionTabs.length) {
+        activeTabIdx = solutionTabs.length - 1;
+        renderHistoryTabs();
+        renderActiveSolutionCard();
+    }
+    renderTaxonomyDirectory();
+    showToast("已刪除該自訂偏誤卡。", "🗑️");
+}
+
+// -------------------------------------------------------------------------
+// 生成 L1 母語差異化遷移分析說明（即時連動）
+// -------------------------------------------------------------------------
+function buildL1Note(l1, category, itemId) {
+    if (!l1 || l1.includes("通用")) return "";
+
+    if (l1.includes("英語")) {
+        if (itemId === "init_retroflex" || category === "語音發音") {
+            return "母語遷移分析（英語）：英語無「平舌 z/c/s vs 捲舌 zh/ch/sh」及撮口呼 ü 對立，且習慣以「清濁」區分塞音而非「送氣」，建議多用舌位手勢、圓唇鏡子與衛生紙吹氣輔助。";
+        }
+        if (category === "聲調") {
+            return "母語遷移分析（英語）：英語無詞彙聲調，易將陳述語調下降套入一聲（變成四聲），或將疑問語調誤套到二/三聲；建議先練手勢高低線。";
+        }
+        return "母語遷移分析（英語）：英語無「把」字句與量詞系統，且習慣「主詞＋動詞＋受詞＋地點＋時間」語序，教學時可善用顏色公式與詞卡重組對比。";
+    }
+
+    if (l1.includes("日語")) {
+        if (category === "語音發音") {
+            return "母語遷移分析（日語）：日語無捲舌音與獨立 f/h 對立，易將 r 唸成 l、zh/sh 唸近 j/sh；建議搭配咬唇與舌尖捲起手勢加強區辨。";
+        }
+        if (category === "聲調") {
+            return "母語遷移分析（日語）：日語屬音高重音系統（高低對立），學生易將一聲後半滑落成四聲、或四聲過度誇張，建議搭配連續雙音節詞校準調域。";
+        }
+        return "母語遷移分析（日語）：日語具備漢字優勢，但須特別提醒「同形異義詞」與日語 SOV 語序對華語「時間／地點＋動詞」結構的遷移影響。";
+    }
+
+    if (l1.includes("韓語")) {
+        if (category === "聲調") {
+            return "母語遷移分析（韓語）：韓語無華語式詞彙聲調，學習者常將所有音節唸成平緩調型，建議強化手勢高低與「一聲高平、四聲全降、三聲壓低」的對比聽辨。";
+        }
+        return "母語遷移分析（韓語）：韓語為 SOV（賓語在動詞前）語序，加上部分平捲舌與送氣對立位置不同，教學上可加強「時間／地點在動詞前」與最小對立詞聽辨。";
+    }
+
+    if (l1.includes("越南語")) {
+        if (category === "聲調") {
+            return "母語遷移分析（越南語）：越南語雖具六個聲調，但調值與華語不同（例如問聲帶喉塞音），容易把三聲唸得過度緊喉或曲折，建議用五度標記圖校準。";
+        }
+        return "母語遷移分析（越南語）：受越南語修飾語後置習慣影響，需多練習華語「定語在名詞前」與「時間／地點在動詞前」的語序。";
+    }
+
+    if (l1.includes("泰語")) {
+        if (category === "聲調") {
+            return "母語遷移分析（泰語）：泰語雖具五個聲調，但音高曲線與華語不同，建議用雙音節詞彙對比聽辨，避免母語聲調輪廓直接套用。";
+        }
+        return "母語遷移分析（泰語）：泰語名詞與修飾語順序常與華語相反，教學時建議搭配色卡與短句擴充練習。";
+    }
+
+    if (l1.includes("印尼語") || l1.includes("馬來語")) {
+        return `母語遷移分析（${l1}）：母語無詞彙聲調與「把」字句結構，且詞彙修飾常為後置；建議採「聽辨優先、再行輸出」的原則，搭配視覺公式逐步鞏固。`;
+    }
+
+    if (l1.includes("西語") || l1.includes("法語") || l1.includes("德語")) {
+        return `母語遷移分析（${l1}）：此類印歐語系無聲調與華語量詞系統，且容易把動詞「了」誤解為過去式變化；建議多用時間軸圖表與實物動作示範降低母語負遷移。`;
+    }
+
+    return `母語遷移分析（${l1}）：此類${category}偏誤建議採「聽辨優先、再行輸出」的原則，降低學生的母語負遷移焦慮。`;
+}
+
+function onL1OrLevelChange() {
+    const l1 = document.getElementById("studentL1Select").value;
+    const level = document.getElementById("studentLevelSelect").value;
+    const sol = solutionTabs[activeTabIdx];
+    if (!sol) return;
+
+    sol.l1 = l1;
+    sol.level = level;
+    sol.l1Note = buildL1Note(l1, sol.category, sol.id);
+    renderActiveSolutionCard();
+    showToast(`已即時更新為「${l1} ｜ ${level}」專屬分析`, "🔄");
+}
+
+// -------------------------------------------------------------------------
+// 開啟／切換解法卡頁籤
+// -------------------------------------------------------------------------
+function pushSolutionTab(entry) {
+    const existingIdx = solutionTabs.findIndex(t => t.id === entry.id);
+    const l1 = document.getElementById("studentL1Select").value;
+    const level = document.getElementById("studentLevelSelect").value;
+
+    if (existingIdx !== -1) {
+        activeTabIdx = existingIdx;
+        solutionTabs[existingIdx].l1 = l1;
+        solutionTabs[existingIdx].level = level;
+        solutionTabs[existingIdx].l1Note = buildL1Note(l1, entry.category, entry.id);
+    } else {
+        solutionTabs.push({
+            ...entry,
+            l1,
+            level,
+            l1Note: buildL1Note(l1, entry.category, entry.id),
+            teacherCustomNote: ""
+        });
+        activeTabIdx = solutionTabs.length - 1;
+    }
+    renderHistoryTabs();
+    renderActiveSolutionCard();
+}
+
+function selectKnowledgeItem(id) {
+    const found = getAllDatabaseItems().find(x => x.id === id);
+    if (!found) return;
+    pushSolutionTab(found);
+}
+
+function renderHistoryTabs() {
+    const bar = document.getElementById("solutionHistoryTabs");
+    bar.innerHTML = solutionTabs.map((sol, idx) => {
+        const isActive = idx === activeTabIdx;
+        return `
+            <div class="inline-flex items-center rounded-xl border text-xs font-bold overflow-hidden ${isActive ? 'bg-[#1B6B63] text-white border-[#1B6B63]' : 'bg-[#FAF8F5] text-slate-700 border-stone-200 hover:border-[#1B6B63]'}">
+                <button type="button" onclick="switchTab(${idx})" class="px-3 py-1.5 cursor-pointer">${sol.tabTitle}</button>
+                ${solutionTabs.length > 1 ? `<button type="button" onclick="closeTab(${idx})" class="px-1.5 py-1.5 opacity-60 hover:opacity-100 cursor-pointer">×</button>` : ''}
+            </div>
+        `;
+    }).join("");
+}
+
+function switchTab(idx) {
+    activeTabIdx = idx;
+    const sol = solutionTabs[activeTabIdx];
+    if (sol) {
+        document.getElementById("studentL1Select").value = sol.l1;
+        document.getElementById("studentLevelSelect").value = sol.level;
+    }
+    renderHistoryTabs();
+    renderActiveSolutionCard();
+}
+
+function closeTab(idx) {
+    solutionTabs.splice(idx, 1);
+    if (activeTabIdx >= solutionTabs.length) activeTabIdx = solutionTabs.length - 1;
+    renderHistoryTabs();
+    renderActiveSolutionCard();
+}
+
+function updateTeacherCustomNote(val) {
+    if (solutionTabs[activeTabIdx]) {
+        solutionTabs[activeTabIdx].teacherCustomNote = val;
+    }
+}
+
+function renderActiveSolutionCard() {
+    const card = document.getElementById("solutionPrescriptionCard");
+    const sol = solutionTabs[activeTabIdx];
+    if (!sol) return;
+
+    card.innerHTML = `
+        <div class="space-y-2 pb-4 border-b border-stone-200">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full bg-[#1B6B63] text-white text-[11px] font-black">${sol.category}</span>
+                ${sol.isCustom ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-black">本機自訂卡片</span>` : ''}
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-[11px] font-bold">母語：${sol.l1}</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-stone-100 text-slate-700 border border-stone-200 text-[11px] font-bold">程度：${sol.level}</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-black text-slate-900">${sol.title}</h2>
+        </div>
+
+        <section class="space-y-2">
+            <h3 class="text-sm font-black text-[#1B6B63] flex items-center gap-1.5"><span>①</span><span>偏誤本質與母語干擾原因</span></h3>
+            <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">${sol.diagnosis}</p>
+            ${sol.l1Note ? `<p class="text-xs font-bold text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3.5 py-2.5 leading-relaxed">${sol.l1Note}</p>` : ''}
+        </section>
+
+        <section class="space-y-2.5">
+            <h3 class="text-sm font-black text-[#1B6B63] flex items-center gap-1.5"><span>②</span><span>課堂四步驟具體教學解法</span></h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${sol.steps.map(s => `
+                    <div class="p-3.5 rounded-xl bg-[#FAF8F5] border border-stone-200 space-y-1">
+                        <div class="text-xs sm:text-sm font-black text-slate-900">${s.title}</div>
+                        <p class="text-xs text-slate-600 leading-relaxed">${s.desc}</p>
+                    </div>
+                `).join("")}
+            </div>
+        </section>
+
+        <section class="space-y-2.5">
+            <h3 class="text-sm font-black text-[#1B6B63] flex items-center gap-1.5"><span>③</span><span>最小對立詞／正誤對比</span><span class="no-print text-[11px] font-bold text-slate-400 ml-1">（點擊 🔊 播放台灣國語發音）</span></h3>
+            <div class="space-y-2">
+                ${sol.contrasts.map(c => `
+                    <div class="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-white border border-stone-200 text-xs sm:text-sm">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 font-bold">
+                            <span>✕ ${c.wrong}</span>
+                            <button type="button" onclick="speakZhTW('${escapeJsAttr(c.wrong)}')" title="播放「${escapeJsAttr(c.wrong)}」台灣國語發音" class="no-print inline-flex items-center justify-center w-6 h-6 rounded-full bg-white hover:bg-rose-100 border border-rose-200 text-xs cursor-pointer transition shrink-0">🔊</button>
+                        </span>
+                        <span class="text-slate-400 font-black">➔</span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-black">
+                            <span>✓ ${c.right}</span>
+                            <button type="button" onclick="speakZhTW('${escapeJsAttr(c.right)}')" title="播放「${escapeJsAttr(c.right)}」台灣國語發音" class="no-print inline-flex items-center justify-center w-6 h-6 rounded-full bg-white hover:bg-emerald-100 border border-emerald-200 text-xs cursor-pointer transition shrink-0">🔊</button>
+                        </span>
+                        <span class="text-xs text-slate-500 ml-auto">${c.note}</span>
+                    </div>
+                `).join("")}
+            </div>
+        </section>
+
+        <section class="p-4 rounded-2xl bg-teal-50/70 border border-teal-200 space-y-1.5">
+            <h3 class="text-sm font-black text-[#1B6B63] flex items-center gap-1.5"><span>④</span><span>教師課堂示範話術（直接照著說）</span></h3>
+            <p class="text-xs sm:text-sm font-bold text-slate-800 leading-relaxed">${sol.script}</p>
+        </section>
+
+        <section class="no-print space-y-1.5 pt-2 border-t border-stone-100">
+            <label class="block text-xs font-black text-slate-600">⑤ 教師補充筆記（會隨複製與匯出一起保留）</label>
+            <textarea rows="2" oninput="updateTeacherCustomNote(this.value)" placeholder="可記下班上常錯的特定單字、預計搭配的教具或提醒事項..." class="w-full p-3 rounded-xl bg-[#FAF8F5] border border-stone-200 text-xs sm:text-sm text-slate-800 focus:bg-white focus:border-[#1B6B63] focus:outline-none">${sol.teacherCustomNote || ""}</textarea>
+        </section>
+    `;
+}
+
+// =========================================================================
+// 3. 三層無阻擋複製機制 ＋ 下載中心
+// =========================================================================
+function buildFullSolutionPlainText() {
+    const sol = solutionTabs[activeTabIdx];
+    if (!sol) return "";
+
+    return [
+        `【華語學習者偏誤診斷與具體教學解法】`,
+        `分類：${sol.category}`,
+        `問題：${sol.title}`,
+        `對象設定：母語 ${sol.l1} ｜ 程度 ${sol.level}`,
+        ``,
+        `一、偏誤本質與母語干擾原因：`,
+        sol.diagnosis,
+        sol.l1Note ? sol.l1Note : "",
+        ``,
+        `二、課堂四步驟具體教學解法：`,
+        ...sol.steps.map(s => `• ${s.title}：${s.desc}`),
+        ``,
+        `三、最小對立詞／正誤對比：`,
+        ...sol.contrasts.map(c => `• 錯：${c.wrong} ➔ 正：${c.right}（${c.note}）`),
+        ``,
+        `四、教師課堂示範話術：`,
+        sol.script,
+        sol.teacherCustomNote ? `\n五、教師補充筆記：\n${sol.teacherCustomNote}` : ""
+    ].filter(Boolean).join("\n");
+}
+
+function openPlainTextCopyModal(autoTriggered = false) {
+    const fullText = buildFullSolutionPlainText();
+    if (!fullText) return;
+    const modal = document.getElementById("plainTextCopyModal");
+    const ta = document.getElementById("plainTextCopyTextarea");
+    ta.value = fullText;
+    modal.classList.remove("hidden");
+    setTimeout(() => {
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, 999999);
+    }, 30);
+    if (autoTriggered) {
+        showToast("瀏覽器限制自動寫入剪貼簿，已開啟純文字視窗並全選，按 Ctrl+C 即可複製！", "📋");
+    }
+}
+
+function closePlainTextCopyModal() {
+    document.getElementById("plainTextCopyModal").classList.add("hidden");
+}
+
+function selectAndExecCopyModalText() {
+    const ta = document.getElementById("plainTextCopyTextarea");
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, 999999);
+    try {
+        const ok = document.execCommand("copy");
+        if (ok) showToast("✅ 已複製完整教學方法！可直接貼到 Word / LINE / 教案筆記", "✅");
+    } catch (e) {}
+}
+
+function fallbackExecCommandCopy(fullText) {
+    let copied = false;
+    try {
+        const ta = document.createElement("textarea");
+        ta.value = fullText;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "0";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, 999999);
+        copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+    } catch (e) {
+        copied = false;
+    }
+
+    if (copied) {
+        showToast("✅ 已複製完整教學方法！可直接貼到 Word / LINE / 教案筆記", "✅");
+    } else {
+        openPlainTextCopyModal(true);
+    }
+}
+
+async function copyFullSolution() {
+    const fullText = buildFullSolutionPlainText();
+    if (!fullText) return;
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+            await navigator.clipboard.writeText(fullText);
+            showToast("✅ 已複製完整教學方法！可直接貼到 Word / LINE / 教案筆記", "✅");
+            return;
+        } catch (err) {}
+    }
+    fallbackExecCommandCopy(fullText);
+}
+
+function buildStandaloneSolutionHtml() {
+    const sol = solutionTabs[activeTabIdx];
+    const cardInner = document.getElementById("solutionPrescriptionCard").innerHTML;
+    return `<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${sol.title} — 華語偏誤教學解法卡</title>
+<script src="https://cdn.tailwindcss.com"><\/script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  body { font-family: "Noto Sans TC", sans-serif; background: #FAF8F5; padding: 24px; color: #1E293B; }
+  .wrap { max-width: 860px; margin: 0 auto; background: #fff; padding: 28px; border-radius: 16px; border: 1px solid #e7e5e4; }
+  @media print { body { background: #fff; padding: 0; } .no-print { display: none !important; } .wrap { border: none; padding: 10mm; } }
+</style>
+</head>
+<body>
+  <div class="no-print" style="max-width:860px;margin:0 auto 14px auto;background:#1B6B63;color:#fff;padding:12px 18px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;">
+    <span style="font-weight:bold;font-size:14px;">華語偏誤診斷與具體教學解法卡</span>
+    <button onclick="window.print()" style="background:#D97706;color:#fff;border:none;padding:8px 16px;border-radius:8px;font-weight:bold;cursor:pointer;">🖨️ 列印 / 另存 PDF</button>
+  </div>
+  <div class="wrap space-y-5">${cardInner}</div>
+</body>
+</html>`;
+}
+
+function openExportModal() {
+    const sol = solutionTabs[activeTabIdx];
+    const htmlStr = buildStandaloneSolutionHtml();
+    const safeName = sol.tabTitle.replace(/[\\/:*?"<>|\s]+/g, "_");
+    const link = document.getElementById("directDownloadHtmlLink");
+    link.href = "data:text/html;charset=utf-8," + encodeURIComponent(htmlStr);
+    link.download = `solution_${safeName}.html`;
+
+    document.getElementById("exportRawHtmlTextarea").value = htmlStr;
+    document.getElementById("exportModal").classList.remove("hidden");
+}
+
+function closeExportModal() {
+    document.getElementById("exportModal").classList.add("hidden");
+}
+
+function copyRawHtmlSource() {
+    try {
+        const box = document.getElementById("exportRawHtmlTextarea");
+        box.select();
+        document.execCommand("copy");
+        showToast("已複製完整 HTML 原始碼！", "✅");
+    } catch (e) {}
+}
+
+// 初始化
+window.addEventListener("DOMContentLoaded", () => {
+    loadCustomCards();
+    renderTaxonomyDirectory();
+    selectKnowledgeItem("tone_1_4");
+});
+</script>
+</body>
+</html>

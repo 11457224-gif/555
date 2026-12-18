@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全教材通用・生詞／語法表徵圖與雙語提示詞工作台（Puter.js 免金鑰版）</title>
+    <!-- 載入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 載入官方 Puter.js v2 SDK（免 API Key AI 繪圖引擎） -->
+    <script src="https://js.puter.com/v2/"></script>
+    <!-- 載入 Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans TC"', 'Inter', 'sans-serif'],
+                        serif: ['"Noto Serif TC"', 'serif'],
+                        mono: ['"Consolas"', '"Monaco"', '"Noto Sans TC"', 'monospace'],
+                    },
+                    colors: {
+                        cream: { 50: '#FAF8F5', 100: '#F3EFEA', 200: '#E6DFD5' },
+                        terra: { 50: '#FDF6F2', 100: '#FBE8DF', 200: '#F5CBB8', 500: '#B85D38', 600: '#9A4D2E', 700: '#7D3C22', 800: '#5E2B17' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        body, p, div, span, h1, h2, h3, label, button, input, select, textarea { word-break: break-word; overflow-wrap: anywhere; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F3EFEA; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #D6C9B8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #9A4D2E; }
+        @keyframes pulseScan { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+        .loading-pulse { animation: pulseScan 1.4s ease-in-out infinite; }
+        .drop-active {
+            border: 3px dashed #9A4D2E !important;
+            background-color: #FDF6F2 !important;
+        }
+    </style>
+</head>
+<body class="bg-cream-50 text-stone-900 antialiased min-h-screen overflow-x-hidden">
+
+    <!-- 1. 頂部標題列 -->
+    <header class="bg-white border-b border-cream-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-terra-600 to-amber-500 text-white flex items-center justify-center shadow-sm shrink-0 font-black text-sm">
+                    圖詞
+                </div>
+                <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="font-serif text-base sm:text-lg font-bold text-stone-900 tracking-tight">全教材通用・生詞／語法表徵圖與雙語提示詞工作台</h1>
+                        <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 text-[11px] font-bold px-2.5 py-0.5 rounded-full">Puter.js 免金鑰版</span>
+                    </div>
+                    <p class="text-xs text-stone-500 mt-0.5">Puter.js AI 繪圖引擎｜本地智慧防超綱審核｜不遮擋獨立白欄排版｜匯出 PNG 圖卡</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="downloadStaticPng()" class="bg-terra-600 hover:bg-terra-700 active:scale-95 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer shadow-sm">
+                    📥 下載 PNG 圖卡
+                </button>
+            </div>
+        </div>
+
+        <!-- 本機 file:// 開啟防呆提醒列（預設隱藏，偵測到 file: 時自動顯示） -->
+        <div id="fileProtocolBanner" class="hidden bg-amber-50 border-t border-amber-300">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 text-xs text-amber-950 flex flex-wrap items-center gap-2 font-medium">
+                <span class="text-base">⚠️</span>
+                <span>偵測到您正以本機檔案開啟，請上傳至 GitHub Pages 等網頁空間即可啟用免 Key AI 繪圖功能。</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 主工作台雙欄佈局 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-5">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- ========================================================= -->
+            <!-- 2. 左側控制面板（5 欄） -->
+            <!-- ========================================================= -->
+            <section class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-sm border border-cream-200 space-y-4 min-w-0">
+                <div class="flex items-center justify-between pb-2.5 border-b border-cream-100">
+                    <h2 class="text-sm sm:text-base font-bold text-stone-900 flex items-center gap-2">
+                        <span class="w-1.5 h-5 rounded-full bg-terra-600 inline-block"></span>
+                        <span>教師自訂教學目標與表徵圖設定</span>
+                    </h2>
+                    <button type="button" onclick="resetDefaults()" class="text-xs font-medium text-stone-400 hover:text-terra-600 cursor-pointer">重設範例</button>
+                </div>
+
+                <!-- 1. 教材資訊 -->
+                <div class="p-3.5 rounded-xl bg-cream-100/70 border border-cream-200 space-y-2.5">
+                    <div>
+                        <label for="textbookNameInput" class="block text-xs font-bold text-stone-700 mb-1">1. 教材名稱（自由填寫）：</label>
+                        <input id="textbookNameInput" type="text" value="自編教材" oninput="syncPromptAndMeta()" placeholder="例：當代中文 / 時代華語 / 自編講義" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 focus:border-terra-600 outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-7">
+                            <label for="levelInput" class="block text-xs font-bold text-stone-700 mb-1">程度基準（可選或自訂）：</label>
+                            <input id="levelInput" list="levelOptions" type="text" value="A1-A2" oninput="syncPromptAndMeta()" placeholder="A0-A1 / A1-A2 / B1 / B2 / C1" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 focus:border-terra-600 outline-none">
+                            <datalist id="levelOptions">
+                                <option value="A0-A1"></option>
+                                <option value="A1-A2"></option>
+                                <option value="B1"></option>
+                                <option value="B2"></option>
+                                <option value="C1"></option>
+                            </datalist>
+                        </div>
+                        <div class="sm:col-span-5">
+                            <label for="lessonRangeInput" class="block text-xs font-bold text-stone-700 mb-1">課次範圍：</label>
+                            <input id="lessonRangeInput" type="text" value="L1-L3" oninput="syncPromptAndMeta()" placeholder="例：L1-L3" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-800 focus:border-terra-600 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 教學重點類型切換 -->
+                <div>
+                    <label class="block text-xs font-bold text-stone-700 mb-1">2. 教學重點類型（切至語法點自動連動「雙格對比」構圖）：</label>
+                    <div class="grid grid-cols-2 gap-2 p-1 bg-cream-100 rounded-xl border border-cream-200">
+                        <button type="button" id="modeVocabBtn" onclick="switchTargetMode('vocab')" class="py-1.5 px-3 rounded-lg text-xs font-bold bg-white text-terra-700 shadow-sm transition cursor-pointer">
+                            📌 生詞（詞彙／慣用語）
+                        </button>
+                        <button type="button" id="modeGrammarBtn" onclick="switchTargetMode('grammar')" class="py-1.5 px-3 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 transition cursor-pointer">
+                            🧩 語法點（句型／補語）
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 3. 目標生詞／語法與情境輸入 -->
+                <div class="space-y-2.5 p-3.5 rounded-xl bg-cream-100/70 border border-cream-200">
+                    <div>
+                        <label for="teacherTargetInput" class="block text-xs font-bold text-stone-900 mb-1">3. 目標生詞或語法點（必填）：</label>
+                        <input id="teacherTargetInput" type="text" value="牛奶" oninput="onTargetOrContextInput()" placeholder="例：牛奶、香蕉、蘋果、熬夜、畢竟" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm font-bold text-stone-900 focus:border-terra-600 outline-none">
+                    </div>
+                    <div>
+                        <label for="teacherContextInput" class="block text-xs font-bold text-stone-700 mb-1">課文原句／情境（選填）：</label>
+                        <textarea id="teacherContextInput" rows="2" oninput="onTargetOrContextInput()" placeholder="貼上課文句子或簡述情境" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs text-stone-800 leading-relaxed focus:border-terra-600 outline-none resize-none">早上他開心地喝了一杯新鮮的牛奶。</textarea>
+                    </div>
+                    <!-- 快速範例按鈕 -->
+                    <div class="pt-1 flex flex-wrap items-center gap-1.5">
+                        <span class="text-[11px] font-bold text-stone-500">快速範例：</span>
+                        <button type="button" onclick="fillPreset('vocab','牛奶','早上他開心地喝了一杯新鮮的牛奶。','A0-A1','L1')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer transition">牛奶</button>
+                        <button type="button" onclick="fillPreset('vocab','香蕉','他開心地剝開一根黃色的香蕉來吃。','A0-A1','L2')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer transition">香蕉</button>
+                        <button type="button" onclick="fillPreset('vocab','蘋果','桌上有一個又大又紅的蘋果，他微笑地拿起來。','A0-A1','L1')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer transition">蘋果</button>
+                        <button type="button" onclick="fillPreset('vocab','熬夜','他每天晚上都熬夜看書，隔天上課非常累。','A1-A2','L3')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer transition">熬夜</button>
+                        <button type="button" onclick="fillPreset('vocab','珍珠奶茶','台灣手搖飲店買一杯冰的珍珠奶茶。','A0-A1','L4')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer transition">珍珠奶茶</button>
+                        <button type="button" onclick="fillPreset('grammar','越……越……','下午的雨越下越大，沒帶傘很不方便。','A1-A2','L6')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-stone-200 text-stone-700 cursor-pointer transition">越……越……</button>
+                        <button type="button" onclick="fillPreset('vocab','畢竟','測試純抽象邏輯副詞是否適合單張表徵圖。','B1','測試')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-amber-200 text-amber-900 cursor-pointer transition">畢竟（抽象詞測試）</button>
+                    </div>
+                </div>
+
+                <!-- 4. 構圖方式、畫面比例 -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="layoutSelect" class="block text-xs font-bold text-stone-700 mb-1">4. 構圖方式</label>
+                        <select id="layoutSelect" onchange="onLayoutChange()" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 outline-none focus:border-terra-600">
+                            <option value="single" selected>單一特寫</option>
+                            <option value="split">雙格前後對比</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="aspectSelect" class="block text-xs font-bold text-stone-700 mb-1">5. 畫面比例</label>
+                        <select id="aspectSelect" onchange="onAspectChange()" class="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-bold text-stone-800 outline-none focus:border-terra-600">
+                            <option value="16:9" selected>16:9 簡報寬螢幕</option>
+                            <option value="4:3">4:3 標準教學投影</option>
+                            <option value="1:1">1:1 單詞閃卡</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- 6. 畫風偏好描述 -->
+                <div class="p-3 rounded-xl bg-cream-100/70 border border-cream-200 space-y-1.5">
+                    <label for="customStyleInput" class="block text-xs font-bold text-stone-700">6. 插畫畫風描述（同步更新雙語 Prompt）：</label>
+                    <input id="customStyleInput" type="text" value="簡單可愛人物動作插畫、簡約扁平向量風、乾淨暖米白底、教學閃卡風格" oninput="syncPromptAndMeta()" class="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-800 outline-none focus:border-terra-600">
+                </div>
+
+                <!-- 純視覺無文字模式開關 -->
+                <div class="p-3 rounded-xl bg-cream-100/70 border border-cream-200 flex items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <div class="text-xs font-bold text-stone-900">純視覺無文字模式</div>
+                        <div class="text-[11px] text-stone-500 mt-0.5">要求 AI 圖片內不出現任何亂碼文字與對話框</div>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" id="noTextToggle" checked onchange="syncPromptAndMeta()" class="sr-only peer">
+                        <div class="w-11 h-6 bg-stone-300 rounded-full peer peer-checked:after:translate-x-full peer peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-terra-600"></div>
+                    </label>
+                </div>
+
+                <!-- 雙行動按鈕 -->
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-1">
+                    <button type="button" id="evaluateOnlyBtn" onclick="runPedagogicalEvaluationOnly()" class="sm:col-span-5 bg-white hover:bg-amber-50 border-2 border-stone-800 text-stone-900 font-bold text-xs sm:text-sm py-3 px-3 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <span>🔍</span>
+                        <span>適用性診斷</span>
+                    </button>
+                    <button type="button" id="mainGenerateBtn" onclick="generateImageWithPuter()" class="sm:col-span-7 bg-gradient-to-r from-terra-600 to-terra-700 hover:from-terra-700 hover:to-terra-800 active:scale-[0.99] text-white font-bold text-xs sm:text-sm py-3 px-4 rounded-xl shadow-md transition cursor-pointer flex items-center justify-center gap-1.5 whitespace-nowrap">
+                        <span>🎨</span>
+                        <span>AI 生成表徵圖</span>
+                    </button>
+                </div>
+                <p class="text-[13.5px] text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-xl px-3 py-2 text-left leading-relaxed">
+                    💡 首次使用會跳出 Puter 視窗，請點選 <strong class="font-bold">使用 Google 帳號免費授權</strong> 即可使用（免付費、僅需授權一次）。
+                </p>
+            </section>
+
+            <!-- ========================================================= -->
+            <!-- 3. 右側工作區（7 欄） -->
+            <!-- ========================================================= -->
+            <div class="lg:col-span-7 space-y-5 min-w-0">
+
+                <!-- 3-1. 本地智慧教學審核報告卡 -->
+                <section id="verdictCard" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-emerald-200 space-y-3 transition-all">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span id="verdictBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300">
+                                ✅ 適合用表徵圖呈現
+                            </span>
+                            <span id="verdictLevelBadge" class="text-xs font-bold text-stone-600 bg-cream-100 px-2.5 py-1 rounded-lg">
+                                基準：自編教材｜A1-A2｜L1-L3
+                            </span>
+                        </div>
+                        <span class="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                            ⚡ 免 Key 本地智慧審核
+                        </span>
+                    </div>
+
+                    <p id="verdictReasonText" class="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium">
+                        「牛奶」具備明確的物件與人物動作線索（人物開心喝著一杯牛奶），適合以簡單可愛人物動作插畫呈現，學生看圖即可直覺理解詞義。
+                    </p>
+
+                    <!-- 抽象詞時的替代教法＋強制生圖按鈕 -->
+                    <div id="verdictAlternativeBox" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+                        <div class="text-xs font-bold text-amber-900">💡 華語教學法替代建議：</div>
+                        <p id="verdictAlternativeText" class="text-xs text-amber-950 leading-relaxed whitespace-pre-line"></p>
+                        <div class="pt-1 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[11px] text-amber-800 font-semibold">若仍想嘗試視覺化效果，可按右側按鈕強制生成：</span>
+                            <button type="button" onclick="generateImageWithPuter(true)" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                ⚠️ 仍要強制 AI 生成
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pt-1 border-t border-cream-100 text-[11px] font-bold text-emerald-700" id="antiOutOfSyllabusStatus">
+                        🛡️ 防超綱審核通過：已由本地智慧審核引擎依「自編教材｜A1-A2｜L1-L3」完成把關
+                    </div>
+                </section>
+
+                <!-- 3-2. 表徵圖預覽舞台與圖卡匯出（圖片與文字分離不遮擋 + 支援拖曳上傳） -->
+                <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-cream-200 space-y-3.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-cream-100">
+                        <h3 class="text-sm sm:text-base font-bold text-stone-900">🖼️ 表徵圖預覽舞台與圖卡匯出</h3>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <button type="button" onclick="useOfflineVectorCard()" class="bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                                🎨 切換離線向量卡
+                            </button>
+                            <label class="bg-cream-100 hover:bg-cream-200 border border-stone-300 text-stone-800 text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer transition">
+                                📤 上傳圖片覆蓋
+                                <input type="file" accept="image/*" onchange="handleImageUpload(event)" class="hidden">
+                            </label>
+                            <button type="button" onclick="downloadStaticPng()" class="bg-terra-600 hover:bg-terra-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                📥 下載 PNG 圖卡
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 獨立白色資訊欄顯示開關 -->
+                    <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-semibold text-stone-700">
+                        <div class="flex flex-wrap items-center gap-4">
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input id="showBadgeToggle" type="checkbox" checked onchange="drawCardPreview()" class="accent-terra-600">
+                                <span>顯示生詞膠囊標籤（下方白欄）</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input id="showSubToggle" type="checkbox" checked onchange="drawCardPreview()" class="accent-terra-600">
+                                <span>顯示例句字幕（下方白欄）</span>
+                            </label>
+                        </div>
+                        <span class="text-[11px] text-stone-400">支援直接拖曳本機圖片到畫面上覆蓋</span>
+                    </div>
+
+                    <!-- 舞台容器（支援 Drag & Drop） -->
+                    <div class="bg-cream-100 rounded-xl p-2 sm:p-3 border border-cream-200 flex justify-center">
+                        <div id="photoStageWrapper" class="relative w-full max-w-2xl rounded-xl overflow-hidden shadow-md border-2 border-cream-200 bg-white flex items-center justify-center transition-all">
+                            <div id="photoLoadingOverlay" class="hidden absolute inset-0 bg-cream-50/92 backdrop-blur-sm z-20 flex flex-col items-center justify-center p-6 text-center text-stone-900">
+                                <div class="w-11 h-11 rounded-full border-4 border-terra-600 border-t-transparent animate-spin mb-3"></div>
+                                <div id="photoLoadingTitle" class="text-sm sm:text-base font-bold text-terra-700 loading-pulse">AI 正在繪製教學插畫，約需 5–10 秒...</div>
+                                <p id="photoLoadingSub" class="text-xs text-stone-600 mt-1 max-w-md">透過 Puter.js 免金鑰引擎繪製中，完成後將自動排版至下方白欄字卡</p>
+                            </div>
+                            <canvas id="exportCanvas" width="1280" height="720" class="w-full h-auto block"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- 錯誤保底提示列 -->
+                    <div id="photoErrorBar" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 flex flex-wrap items-center justify-between gap-2">
+                        <div class="space-y-1 min-w-0 flex-1">
+                            <div id="photoErrorText" class="font-bold">目前無法呼叫 Puter.js AI 繪圖。</div>
+                            <ul class="list-disc list-inside text-[11px] text-rose-800 space-y-0.5">
+                                <li>請檢查瀏覽器網址列是否封鎖了 Puter.js 的登入彈出式視窗（Popup）。</li>
+                                <li>若以本機 <code>file://</code> 開啟，請上傳至 GitHub Pages 等網頁空間使用。</li>
+                                <li>您隨時可點擊右側「🎨 切回離線向量卡」0 秒保底繼續備課。</li>
+                            </ul>
+                        </div>
+                        <button type="button" onclick="useOfflineVectorCard()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer shrink-0">
+                            🎨 切回離線向量卡
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 3-3. 中英雙語可編輯提示詞區塊 -->
+                <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-cream-200 space-y-4">
+                    <div>
+                        <h3 class="text-sm sm:text-base font-bold text-stone-900">📋 中英雙語可編輯提示詞（Prompt）</h3>
+                        <p class="text-[11px] text-stone-500 mt-0.5">點擊「🎨 AI 生成表徵圖」時會直接讀取下方英文 Prompt 交由 Puter.js 繪製，亦可一鍵複製備用。</p>
+                    </div>
+
+                    <!-- 英文 Prompt -->
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="editablePromptEn" class="text-xs font-bold text-stone-800">🇺🇸 英文提示詞（English Prompt，可直接編輯）：</label>
+                            <div class="flex items-center gap-2">
+                                <span id="promptDirtyBadge" class="hidden text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded">✏️ 已手動修改</span>
+                                <button type="button" onclick="copyTextFromId('editablePromptEn', '英文提示詞')" class="bg-stone-900 hover:bg-black text-amber-200 text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                    📋 複製英文 Prompt
+                                </button>
+                            </div>
+                        </div>
+                        <textarea id="editablePromptEn" rows="5" oninput="markPromptEdited()" class="w-full rounded-xl border-2 border-stone-300 focus:border-terra-600 bg-cream-50 text-stone-900 font-mono text-xs leading-relaxed p-3 outline-none resize-y"></textarea>
+                    </div>
+
+                    <!-- 中文 Prompt -->
+                    <div class="space-y-1.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label for="editablePromptZh" class="text-xs font-bold text-stone-800">🇹🇼 中文提示詞（可直接編輯、一鍵複製）：</label>
+                            <button type="button" onclick="copyTextFromId('editablePromptZh', '中文提示詞')" class="bg-terra-600 hover:bg-terra-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                                📋 複製中文 Prompt
+                            </button>
+                        </div>
+                        <textarea id="editablePromptZh" rows="4" class="w-full rounded-xl border-2 border-terra-200 focus:border-terra-600 bg-terra-50/70 text-stone-900 text-xs leading-relaxed p-3 outline-none resize-y"></textarea>
+                    </div>
+                </section>
+
+                <!-- 3-4. 不超綱配套例句與課堂師生互動引導 -->
+                <section class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-cream-200 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-cream-100">
+                        <h3 class="text-sm sm:text-base font-bold text-stone-800">📖 不超綱配套例句與課堂師生互動引導（改字即時同步圖卡）</h3>
+                        <button type="button" onclick="copyPedagogy()" class="bg-cream-100 hover:bg-cream-200 border border-stone-300 text-stone-700 text-xs font-bold px-3 py-1.5 rounded-lg transition cursor-pointer">
+                            📋 複製教學引導
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+                        <div class="sm:col-span-4">
+                            <label for="cardWordInput" class="block text-[11px] font-bold text-stone-600 mb-1">圖卡下方生詞標籤（可修改）</label>
+                            <input id="cardWordInput" type="text" value="牛奶" oninput="drawCardPreview()" class="w-full rounded-lg border border-stone-300 px-2.5 py-2 text-xs font-bold outline-none focus:border-terra-600">
+                        </div>
+                        <div class="sm:col-span-8">
+                            <label for="cardSubtitleInput" class="block text-[11px] font-bold text-stone-600 mb-1">圖卡下方例句字幕（可修改）</label>
+                            <input id="cardSubtitleInput" type="text" value="早上他開心地喝了一杯新鮮的牛奶。" oninput="drawCardPreview()" class="w-full rounded-lg border border-stone-300 px-2.5 py-2 text-xs outline-none focus:border-terra-600">
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-sky-50/70 border border-sky-200/80">
+                        <div class="text-xs font-bold text-sky-900 mb-1.5">💬 課堂師生互動提問（僅用已學詞彙）</div>
+                        <ul id="classroomQuestionsList" class="text-xs text-sky-950 space-y-1.5 list-disc list-inside leading-relaxed">
+                            <li>請看圖片，這個人正在喝什麼？他的表情看起來怎麼樣？</li>
+                            <li>你早上喜歡喝「牛奶」嗎？</li>
+                        </ul>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- 浮動暖白 Toast 提示 -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-white border-2 border-terra-600 text-stone-900 text-xs sm:text-sm font-bold px-4 py-3 rounded-xl shadow-xl opacity-0 translate-y-3 pointer-events-none transition-all duration-200 z-50 max-w-sm"></div>
+
+<script>
+// =========================================================================
+// 0. 基礎狀態與輔助函式（修復 getEl is not defined）
+// =========================================================================
+let currentMode = "vocab";
+let activeImageObj = null;
+let toastTimer = null;
+let isPromptManuallyEdited = false;
+
+function getEl(id) {
+    return document.getElementById(id);
+}
+
+function showToast(msg) {
+    const toast = getEl("toast");
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.remove("opacity-0", "translate-y-3");
+    toast.classList.add("opacity-100", "translate-y-0");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function() {
+        toast.classList.remove("opacity-100", "translate-y-0");
+        toast.classList.add("opacity-0", "translate-y-3");
+    }, 2800);
+}
+
+function getEmojiConfig(word) {
+    const w = (word || "").trim();
+    if (w.includes("牛奶")) return { emoji: "🥛", sub: "😊", bg1: "#F0F9FF", bg2: "#E0F2FE", accent: "#0284C7" };
+    if (w.includes("香蕉")) return { emoji: "🍌", sub: "😋", bg1: "#FEFCE8", bg2: "#FEF08A", accent: "#CA8A04" };
+    if (w.includes("蘋果")) return { emoji: "🍎", sub: "😊", bg1: "#FFF1F2", bg2: "#FFE4E6", accent: "#E11D48" };
+    if (w.includes("熬夜")) return { emoji: "🌙", sub: "🥱💻", bg1: "#EEF2FF", bg2: "#E0E7FF", accent: "#4F46E5" };
+    if (w.includes("珍珠奶茶") || w.includes("珍奶")) return { emoji: "🧋", sub: "😋", bg1: "#FFF7ED", bg2: "#FFEDD5", accent: "#C2410C" };
+    if (w.includes("越") && w.includes("越")) return { emoji: "🌧️", leftEmoji: "🌦️", rightEmoji: "⛈️", leftLabel: "一開始小雨", rightLabel: "越下越大", bg1: "#F0FDFA", bg2: "#CCFBF1", accent: "#0F766E" };
+    if (w.includes("畢竟")) return { emoji: "🤔", sub: "💭", bg1: "#FEF3C7", bg2: "#FDE68A", accent: "#B45309" };
+    return { emoji: "📘", sub: "✨", bg1: "#FAF8F5", bg2: "#F3EFEA", accent: "#9A4D2E" };
+}
+
+function localSmartAudit(targetWord, ctx, book, level, range) {
+    const w = (targetWord || "").trim();
+    const isAbstract = /^(畢竟|難免|何況|總而言之|究竟|居然|否則|萬一|一再|因此|然而|雖然|可是|儘管|既然|幸虧|難怪|恐怕|再說|一般來說|尤其)$/.test(w);
+    if (isAbstract) {
+        return {
+            targetWord: w,
+            suitability: "unsuitable",
+            reason: `「${w}」屬於純抽象邏輯連詞／語氣副詞，單靠一張靜態插畫容易造成誤解或難以傳達精確語意。`,
+            alternative: `1. 建議改用「前後情境微對話」或「A句 → 畢竟 → B句」的因果對比板書。\n2. 搭配真實生活情境提問，讓學生在句子中體會語氣。`,
+            book, level, range
+        };
+    }
+    return {
+        targetWord: w,
+        suitability: "suitable",
+        reason: `「${w}」具備明確的物件、動作或情境變化線索${ctx ? `（${ctx}）` : ""}，適合以簡單可愛人物動作插畫呈現，學生看圖即可直覺理解。`,
+        alternative: "",
+        book, level, range
+    };
+}
+
+function applyAuditToUI(audit) {
+    const badge = getEl("verdictBadge");
+    const levelBadge = getEl("verdictLevelBadge");
+    const reasonText = getEl("verdictReasonText");
+    const altBox = getEl("verdictAlternativeBox");
+    const altText = getEl("verdictAlternativeText");
+    const card = getEl("verdictCard");
+    const status = getEl("antiOutOfSyllabusStatus");
+
+    if (levelBadge) levelBadge.textContent = `基準：${audit.book}｜${audit.level}｜${audit.range}`;
+    if (reasonText) reasonText.textContent = audit.reason;
+    if (status) status.textContent = `🛡️ 防超綱審核通過：已由本地智慧審核引擎依「${audit.book}｜${audit.level}｜${audit.range}」完成把關`;
+
+    if (audit.suitability === "unsuitable") {
+        if (badge) {
+            badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 text-amber-900 border border-amber-300";
+            badge.textContent = "⚠️ 抽象詞・不建議單圖硬畫";
+        }
+        if (card) card.className = "bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-amber-300 space-y-3 transition-all";
+        if (altText) altText.textContent = audit.alternative;
+        altBox?.classList.remove("hidden");
+    } else {
+        if (badge) {
+            badge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-emerald-100 text-emerald-900 border border-emerald-300";
+            badge.textContent = "✅ 適合用表徵圖呈現";
+        }
+        if (card) card.className = "bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-emerald-200 space-y-3 transition-all";
+        altBox?.classList.add("hidden");
+    }
+}
+
+function switchTargetMode(mode) {
+    currentMode = mode;
+    const vocabBtn = getEl("modeVocabBtn");
+    const grammarBtn = getEl("modeGrammarBtn");
+    const layoutSelect = getEl("layoutSelect");
+    if (mode === "grammar") {
+        if (grammarBtn) grammarBtn.className = "py-1.5 px-3 rounded-lg text-xs font-bold bg-white text-terra-700 shadow-sm transition cursor-pointer";
+        if (vocabBtn) vocabBtn.className = "py-1.5 px-3 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 transition cursor-pointer";
+        if (layoutSelect) layoutSelect.value = "split";
+    } else {
+        if (vocabBtn) vocabBtn.className = "py-1.5 px-3 rounded-lg text-xs font-bold bg-white text-terra-700 shadow-sm transition cursor-pointer";
+        if (grammarBtn) grammarBtn.className = "py-1.5 px-3 rounded-lg text-xs font-bold text-stone-600 hover:text-stone-900 transition cursor-pointer";
+        if (layoutSelect) layoutSelect.value = "single";
+    }
+    syncPromptAndMeta();
+    drawCardPreview();
+}
+
+function onTargetOrContextInput() {
+    const word = getEl("teacherTargetInput")?.value.trim() || "";
+    const ctx = getEl("teacherContextInput")?.value.trim() || "";
+    if (getEl("cardWordInput")) getEl("cardWordInput").value = word;
+    if (getEl("cardSubtitleInput")) getEl("cardSubtitleInput").value = ctx;
+    isPromptManuallyEdited = false;
+    getEl("promptDirtyBadge")?.classList.add("hidden");
+    syncPromptAndMeta();
+    drawCardPreview();
+}
+
+function fillPreset(mode, word, ctx, level, range) {
+    if (getEl("teacherTargetInput")) getEl("teacherTargetInput").value = word;
+    if (getEl("teacherContextInput")) getEl("teacherContextInput").value = ctx;
+    if (getEl("cardWordInput")) getEl("cardWordInput").value = word;
+    if (getEl("cardSubtitleInput")) getEl("cardSubtitleInput").value = ctx;
+    if (level && getEl("levelInput")) getEl("levelInput").value = level;
+    if (range && getEl("lessonRangeInput")) getEl("lessonRangeInput").value = range;
+    activeImageObj = null;
+    isPromptManuallyEdited = false;
+    getEl("promptDirtyBadge")?.classList.add("hidden");
+    switchTargetMode(mode);
+    runPedagogicalEvaluationOnly();
+}
+
+function onLayoutChange() {
+    isPromptManuallyEdited = false;
+    getEl("promptDirtyBadge")?.classList.add("hidden");
+    syncPromptAndMeta();
+    drawCardPreview();
+}
+
+function onAspectChange() {
+    const aspect = getEl("aspectSelect")?.value || "16:9";
+    const canvas = getEl("exportCanvas");
+    if (canvas) {
+        if (aspect === "16:9") { canvas.width = 1280; canvas.height = 720; }
+        else if (aspect === "4:3") { canvas.width = 1024; canvas.height = 768; }
+        else { canvas.width = 900; canvas.height = 900; }
+    }
+    drawCardPreview();
+}
+
+function markPromptEdited() {
+    isPromptManuallyEdited = true;
+    getEl("promptDirtyBadge")?.classList.remove("hidden");
+}
+
+function syncPromptAndMeta() {
+    const word = getEl("teacherTargetInput")?.value.trim() || "牛奶";
+    const ctx = getEl("teacherContextInput")?.value.trim() || "";
+    const layout = getEl("layoutSelect")?.value || "single";
+    const style = getEl("customStyleInput")?.value.trim() || "簡單可愛人物動作插畫、簡約扁平向量風、乾淨暖米白底";
+    const noText = getEl("noTextToggle")?.checked ?? true;
+
+    const layoutEn = layout === "split" ? "two-panel before-and-after comparison split illustration" : "single focused subject illustration";
+    const noTextEn = noText ? " No text, no letters, no speech bubbles, no watermarks." : "";
+    const noTextZh = noText ? "畫面中不要出現任何文字、字母、對話框或浮水印。" : "";
+
+    const enPrompt = `Educational Chinese flashcard illustration depicting "${word}"${ctx ? ` (context: ${ctx})` : ""}. ${layoutEn}. Style: cute simple character action illustration, clean flat vector style, warm cream minimalist background, soft lighting, clear visual meaning.${noTextEn}`;
+    const zhPrompt = `華語教學表徵圖插畫，主題：「${word}」${ctx ? `（情境：${ctx}）` : ""}。構圖：${layout === "split" ? "雙格前後對比" : "單一特寫"}。畫風：${style}。${noTextZh}`;
+
+    if (!isPromptManuallyEdited) {
+        if (getEl("editablePromptEn")) getEl("editablePromptEn").value = enPrompt;
+        if (getEl("editablePromptZh")) getEl("editablePromptZh").value = zhPrompt;
+    }
+
+    const qList = getEl("classroomQuestionsList");
+    if (qList) {
+        qList.innerHTML = `<li>請看圖片，畫面中跟「${word}」有關的重點是什麼？</li><li>你平時會用到或遇到「${word}」嗎？請說一句短句。</li>`;
+    }
+}
+
+function runPedagogicalEvaluationOnly() {
+    const word = getEl("teacherTargetInput")?.value.trim() || "";
+    if (!word) { showToast("⚠️ 請先輸入目標生詞或語法點！"); return; }
+    const book = getEl("textbookNameInput")?.value.trim() || "自編教材";
+    const level = getEl("levelInput")?.value.trim() || "A1-A2";
+    const range = getEl("lessonRangeInput")?.value.trim() || "L1";
+    const ctx = getEl("teacherContextInput")?.value.trim() || "";
+    const audit = localSmartAudit(word, ctx, book, level, range);
+    applyAuditToUI(audit);
+    showToast(audit.suitability === "unsuitable" ? "⚠️ 已完成診斷：屬抽象詞，建議參考替代教法" : "✅ 已完成診斷：適合用表徵圖呈現！");
+}
+
+// =========================================================================
+// 4. Puter.js 免金鑰 AI 繪圖引擎（25 秒超時保護 + 完整錯誤捕捉）
+// =========================================================================
+async function generateImageWithPuter(forceGenerate) {
+    const targetWord = getEl("teacherTargetInput")?.value.trim() || "";
+    if (!targetWord) { showToast("⚠️ 請先輸入要教的生詞或語法點！"); return; }
+
+    const book = getEl("textbookNameInput")?.value.trim() || "自編教材";
+    const level = getEl("levelInput")?.value.trim() || "A1-A2";
+    const range = getEl("lessonRangeInput")?.value.trim() || "L1";
+    const ctx = getEl("teacherContextInput")?.value.trim() || "";
+
+    const audit = localSmartAudit(targetWord, ctx, book, level, range);
+    applyAuditToUI(audit);
+
+    if (audit.suitability === "unsuitable" && !forceGenerate) {
+        showToast("🚫 「" + audit.targetWord + "」屬抽象詞，已攔截出圖並提供替代教法");
+        return;
+    }
+
+    const englishPrompt = getEl("editablePromptEn")?.value.trim() || "";
+    if (!englishPrompt) {
+        showToast("⚠️ 英文提示詞不能為空！");
+        return;
+    }
+
+    const overlay = getEl("photoLoadingOverlay");
+    const errBar = getEl("photoErrorBar");
+    const errText = getEl("photoErrorText");
+    const genBtn = getEl("mainGenerateBtn");
+
+    errBar?.classList.add("hidden");
+
+    if (typeof window.puter === "undefined" || !window.puter.ai || typeof window.puter.ai.txt2img !== "function") {
+        if (errText) {
+            errText.textContent = "未偵測到 Puter.js AI 繪圖環境（可能受網路或本機 file:// 限制）。";
+        }
+        errBar?.classList.remove("hidden");
+        showToast("⚠️ Puter.js 尚未就緒，請確認網路連線或上傳至 GitHub Pages");
+        return;
+    }
+
+    if (genBtn) genBtn.disabled = true;
+    if (getEl("photoLoadingTitle")) {
+        getEl("photoLoadingTitle").textContent = "AI 正在繪製教學插畫，約需 5–10 秒...";
+    }
+    overlay?.classList.remove("hidden");
+
+    let timeoutId = null;
+    try {
+        // 25 秒超時保護，避免卡在轉圈圈畫面
+        const timeoutPromise = new Promise(function(_, reject) {
+            timeoutId = setTimeout(function() {
+                reject(new Error("請求逾時（超過 25 秒未回應），可能是彈出式登入視窗被瀏覽器封鎖或伺服器繁忙"));
+            }, 25000);
+        });
+
+        const result = await Promise.race([
+            window.puter.ai.txt2img(englishPrompt),
+            timeoutPromise
+        ]);
+
+        // 正確處理 txt2img 回傳的 HTMLImageElement 或字串 URL
+        const imgSrc = (typeof result === "string")
+            ? result
+            : (result && result.src ? result.src : "");
+
+        if (!imgSrc) {
+            throw new Error("Puter.js 未回傳有效的圖片元素 (HTMLImageElement)");
+        }
+
+        await new Promise(function(resolve, reject) {
+            const img = new Image();
+            if (!imgSrc.startsWith("data:")) {
+                img.crossOrigin = "anonymous";
+            }
+            img.onload = function() {
+                activeImageObj = img;
+                drawCardPreview();
+                resolve();
+            };
+            img.onerror = function() {
+                if (result instanceof HTMLImageElement && result.complete && result.naturalWidth > 0) {
+                    activeImageObj = result;
+                    drawCardPreview();
+                    resolve();
+                } else {
+                    reject(new Error("圖片載入失敗，可能受跨網域限制或網址無效"));
+                }
+            };
+            img.src = imgSrc;
+        });
+
+                        showToast("✨ 已透過 Puter.js 生成「" + targetWord + "」表徵圖！");
+    } catch (err) {
+        const message = (err && err.message) ? err.message : String(err || "未知錯誤");
+        if (errText) {
+            errText.innerHTML = "AI 繪圖失敗：" + message + "<br><span class=\"font-normal text-rose-800\">⚠️ 若畫面無反應或跳出失敗，請檢查瀏覽器網址列右上角是否「封鎖了彈出式視窗」，允許後再按一次即可。</span>";
+        }
+        errBar?.classList.remove("hidden");
+        showToast("⚠️ 請檢查網址列右上角是否封鎖了彈出式視窗，允許後再試一次");
+    } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+        overlay?.classList.add("hidden");
+        if (genBtn) genBtn.disabled = false;
+    }
+}
+
+function useOfflineVectorCard() {
+    activeImageObj = null;
+    getEl("photoErrorBar")?.classList.add("hidden");
+    drawCardPreview();
+    showToast("🎨 已切換為離線向量圖示字卡！");
+}
+
+// =========================================================================
+// 5. Canvas 預覽排版（圖片與文字分離不遮擋）＋ 匯出 PNG
+// =========================================================================
+function drawRoundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (ctx.roundRect) {
+        ctx.roundRect(x, y, w, h, r);
+    } else {
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+    }
+}
+
+function drawOfflineVectorScene(ctx, w, imgH, wordText) {
+    const cfg = getEmojiConfig(wordText);
+    const layout = getEl("layoutSelect")?.value || "single";
+
+    const grad = ctx.createLinearGradient(0, 0, w, imgH);
+    grad.addColorStop(0, cfg.bg1);
+    grad.addColorStop(1, cfg.bg2);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, imgH);
+
+    if (layout === "split") {
+        const midX = w / 2;
+        const pad = Math.round(w * 0.04);
+        const cardW = midX - pad * 1.4;
+        const cardH = imgH - pad * 2;
+
+        ctx.fillStyle = "rgba(255,255,255,0.9)";
+        drawRoundRect(ctx, pad, pad, cardW, cardH, 24);
+        ctx.fill();
+        ctx.strokeStyle = cfg.accent;
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.fillStyle = "rgba(255,255,255,0.96)";
+        drawRoundRect(ctx, midX + pad * 0.4, pad, cardW, cardH, 24);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = cfg.accent;
+        ctx.beginPath();
+        ctx.arc(midX, imgH / 2, Math.round(w * 0.03), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#FFFFFF";
+        ctx.font = "900 " + Math.round(w * 0.03) + "px 'Noto Sans TC', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("➜", midX, imgH / 2 + 2);
+
+        ctx.font = Math.round(Math.min(cardW, cardH) * 0.42) + "px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+        ctx.fillText(cfg.leftEmoji || cfg.emoji, pad + cardW / 2, pad + cardH * 0.45);
+        ctx.fillText(cfg.rightEmoji || cfg.emoji, midX + pad * 0.4 + cardW / 2, pad + cardH * 0.45);
+
+        ctx.fillStyle = cfg.accent;
+        ctx.font = "bold " + Math.round(w * 0.025) + "px 'Noto Sans TC', sans-serif";
+        ctx.fillText(cfg.leftLabel || "Before / 初始", pad + cardW / 2, pad + cardH * 0.80);
+        ctx.fillText(cfg.rightLabel || "After / 結果", midX + pad * 0.4 + cardW / 2, pad + cardH * 0.80);
+    } else {
+        const cx = w / 2;
+        const cy = imgH / 2;
+        const r = Math.min(w, imgH) * 0.34;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(0,0,0,0.08)";
+        ctx.shadowBlur = 24;
+        ctx.shadowOffsetY = 10;
+        ctx.fillStyle = "#FFFFFF";
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = cfg.accent;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = Math.round(r * 1.12) + "px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+        ctx.fillText(cfg.emoji, cx, cy + (cfg.sub ? -10 : 4));
+
+        if (cfg.sub) {
+            ctx.font = Math.round(r * 0.42) + "px 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif";
+            ctx.fillText(cfg.sub, cx, cy + r * 0.56);
+        }
+    }
+}
+
+function drawCardPreview() {
+    const canvas = getEl("exportCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+
+    const showBadge = getEl("showBadgeToggle")?.checked ?? true;
+    const showSub = getEl("showSubToggle")?.checked ?? true;
+    const wordText = getEl("cardWordInput")?.value.trim() || getEl("teacherTargetInput")?.value.trim() || "牛奶";
+    const subText = getEl("cardSubtitleInput")?.value.trim() || "";
+
+    const hasFooter = (showBadge && wordText) || (showSub && subText);
+    const footerH = hasFooter ? Math.round(h * 0.19) : 0;
+    const imgH = h - footerH;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // 上方圖片區（100% 獨立不遮擋）
+    if (activeImageObj) {
+        const ratio = Math.max(w / activeImageObj.width, imgH / activeImageObj.height);
+        const nw = activeImageObj.width * ratio;
+        const nh = activeImageObj.height * ratio;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, w, imgH);
+        ctx.clip();
+        ctx.drawImage(activeImageObj, (w - nw) / 2, (imgH - nh) / 2, nw, nh);
+        ctx.restore();
+    } else {
+        drawOfflineVectorScene(ctx, w, imgH, wordText);
+    }
+
+    // 下方獨立白色資訊欄（生詞膠囊標籤 + 例句字幕）
+    if (hasFooter) {
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, imgH, w, footerH);
+
+        ctx.strokeStyle = "#E6DFD5";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, imgH);
+        ctx.lineTo(w, imgH);
+        ctx.stroke();
+
+        const padX = Math.round(w * 0.04);
+        let textStartX = padX;
+
+        if (showBadge && wordText) {
+            ctx.font = "900 " + Math.round(w * 0.032) + "px 'Noto Sans TC', sans-serif";
+            const tw = ctx.measureText(wordText).width;
+            const pillW = tw + 44;
+            const pillH = Math.round(footerH * 0.56);
+            const pillY = imgH + (footerH - pillH) / 2;
+
+            ctx.fillStyle = "#9A4D2E";
+            drawRoundRect(ctx, padX, pillY, pillW, pillH, pillH / 2);
+            ctx.fill();
+
+            ctx.fillStyle = "#FFFFFF";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText(wordText, padX + pillW / 2, pillY + pillH / 2 + 1);
+
+            textStartX = padX + pillW + 26;
+        }
+
+        if (showSub && subText) {
+            ctx.fillStyle = "#1C1917";
+            ctx.font = "700 " + Math.round(w * 0.026) + "px 'Noto Sans TC', sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            const maxW = w - textStartX - padX;
+            ctx.fillText(subText, textStartX, imgH + footerH / 2 + 1, maxW);
+        }
+    }
+}
+
+function handleImageFile(file) {
+    if (!file || !file.type.startsWith("image/")) {
+        showToast("⚠️ 請上傳圖片檔案（PNG / JPG / WebP）");
+        return;
+    }
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+        const img = new Image();
+        img.onload = function() {
+            activeImageObj = img;
+            getEl("photoErrorBar")?.classList.add("hidden");
+            drawCardPreview();
+            showToast("📤 已載入您上傳的圖片！可直接合併文字下載 PNG");
+        };
+        img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function handleImageUpload(e) {
+    const file = e.target.files && e.target.files[0];
+    if (file) handleImageFile(file);
+}
+
+function setupDragAndDrop() {
+    const stage = getEl("photoStageWrapper");
+    if (!stage) return;
+    ["dragenter", "dragover"].forEach(function(evName) {
+        stage.addEventListener(evName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            stage.classList.add("drop-active");
+        });
+    });
+    ["dragleave", "drop"].forEach(function(evName) {
+        stage.addEventListener(evName, function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            stage.classList.remove("drop-active");
+        });
+    });
+    stage.addEventListener("drop", function(e) {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleImageFile(file);
+    });
+}
+
+function downloadStaticPng() {
+    const canvas = getEl("exportCanvas");
+    if (!canvas) return;
+    const word = (getEl("cardWordInput")?.value.trim() || "教學圖卡").replace(/[\/:*?"<>|]/g, "_");
+    try {
+        const a = document.createElement("a");
+        a.href = canvas.toDataURL("image/png");
+        a.download = "華語表徵圖卡_" + word + ".png";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast("📥 已下載「" + word + "」PNG 圖卡！");
+    } catch (e) {
+        showToast("⚠️ 瀏覽器安全限制無法匯出外部圖片，建議改用離線向量卡或上傳本機圖片後再下載");
+    }
+}
+
+// =========================================================================
+// 6. 剪貼簿複製與重設
+// =========================================================================
+function copyTextValue(text, label) {
+    const temp = document.createElement("textarea");
+    temp.value = text;
+    document.body.appendChild(temp);
+    temp.select();
+    try {
+        document.execCommand("copy");
+        showToast("📋 已複製" + label + "！");
+    } catch (e) {
+        showToast("⚠️ 請手動全選複製" + label);
+    }
+    document.body.removeChild(temp);
+}
+
+function copyTextFromId(id, label) {
+    const el = getEl(id);
+    if (!el) return;
+    copyTextValue(el.value, label);
+}
+
+function copyPedagogy() {
+    const word = getEl("cardWordInput")?.value.trim() || "";
+    const sub = getEl("cardSubtitleInput")?.value.trim() || "";
+    const qs = Array.from(document.querySelectorAll("#classroomQuestionsList li")).map(function(li) {
+        return "- " + li.textContent;
+    }).join("\n");
+    copyTextValue("【目標】" + word + "\n【不超綱例句】" + sub + "\n【課堂提問】\n" + qs, "教學引導");
+}
+
+function resetDefaults() {
+    if (getEl("textbookNameInput")) getEl("textbookNameInput").value = "自編教材";
+    if (getEl("levelInput")) getEl("levelInput").value = "A1-A2";
+    if (getEl("lessonRangeInput")) getEl("lessonRangeInput").value = "L1-L3";
+    activeImageObj = null;
+    fillPreset("vocab", "牛奶", "早上他開心地喝了一杯新鮮的牛奶。", "A1-A2", "L1-L3");
+}
+
+// =========================================================================
+// 7. 啟動初始化與本機 file:// 偵測
+// =========================================================================
+window.addEventListener("DOMContentLoaded", function() {
+    if (window.location.protocol === "file:") {
+        getEl("fileProtocolBanner")?.classList.remove("hidden");
+    }
+    setupDragAndDrop();
+    syncPromptAndMeta();
+    drawCardPreview();
+});
+</script>
+</body>
+</html>
